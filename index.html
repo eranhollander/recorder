@@ -1,0 +1,744 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F5F6F8">
+<meta name="robots" content="noindex">
+<title>Teacher's Helper – Record a class</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F5F6F8;--ink:#1B1F24;--mute:#5B6470;--line:#E3E6EA;--card:#FFFFFF;--teal:#2952CC;--teal2:#E8EEFF;--red:#C8342A;--dark:#121413;--dark2:#1D211F;--dink:#F2F0EA;--dmute:#B9B6AE;--amber:#8A4B00;--amber2:#FCEBCB}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,-apple-system,sans-serif;-webkit-tap-highlight-color:transparent}
+body.dark{background:var(--dark);color:var(--dink)}
+button{font:inherit;cursor:pointer}
+.screen{display:none;min-height:100%;max-width:480px;margin:0 auto;padding:max(28px,env(safe-area-inset-top)) 22px max(24px,env(safe-area-inset-bottom));flex-direction:column;gap:18px}
+.screen.on{display:flex}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:44px;height:44px;border-radius:13px;background:var(--teal);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.small{font-size:14px;color:var(--mute)}
+.dark .small{color:var(--dmute)}
+h1{margin:0;font-size:30px;line-height:1.15;font-weight:800;letter-spacing:-.02em}
+p{margin:0;font-size:16px;line-height:1.5;color:var(--mute)}
+.dark p{color:#D4D1C9}
+.btn{min-height:56px;border-radius:14px;border:none;background:var(--teal);color:#fff;font-weight:700;font-size:17px;display:flex;align-items:center;justify-content:center;gap:10px;padding:8px 16px;text-decoration:none;width:100%}
+.btn:disabled{opacity:.6}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid #D5D9DF;font-weight:600}
+.dark .btn.ghost{color:var(--dink);border-color:#4A4E4B}
+.btn.light{background:var(--dink);color:var(--dark);flex-direction:column;gap:2px;min-height:64px}
+.btn.light small{font-size:13px;font-weight:500;color:#3F4650}
+.btn.rec{min-height:72px;border-radius:36px;background:var(--red);font-weight:800;font-size:19px}
+.btn.rec:before{content:"";width:18px;height:18px;border-radius:50%;background:#fff}
+.btn.link{background:none;color:var(--mute);min-height:48px;font-weight:600;font-size:16px}
+.dark .btn.link{color:var(--dmute)}
+.btn.sub{flex-direction:column;gap:2px;min-height:64px}
+.btn.sub small{font-size:13px;font-weight:500;opacity:.8}
+label.lab{font-size:15px;font-weight:600}
+input.code{height:56px;border-radius:14px;border:1.5px solid #D5D9DF;background:#fff;padding:0 16px;font:600 20px Inter,system-ui,sans-serif;letter-spacing:.06em;color:var(--ink);width:100%;text-transform:uppercase}
+input.code:focus{outline:3px solid #9DB2F0;outline-offset:1px}
+.err{color:#9B2C22;font-size:14px;font-weight:600;min-height:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.dark .card{background:var(--dark2);border:none}
+.row{display:flex;gap:12px;align-items:center}
+.note{display:flex;gap:10px;align-items:flex-start;background:#EEF0F2;border-radius:14px;padding:14px 16px;font-size:14px;line-height:1.45;color:#3F4650}
+.label{font-size:13px;font-weight:700;color:var(--mute);letter-spacing:.04em}
+.cls{width:100%;min-height:60px;border-radius:14px;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;text-align:left;color:var(--ink);background:#fff;border:1px solid var(--line)}
+.cls.sel{background:var(--teal2);border:2px solid var(--teal)}
+.cls b{display:block;font-size:16px}
+.cls span.m{font-size:13px;color:var(--mute)}
+.check{display:flex;gap:10px;align-items:center;font-size:15px}
+.meter{display:flex;align-items:center;gap:4px;height:30px}
+.meter i{display:block;width:5px;border-radius:3px;background:var(--teal);height:4px;transition:height .08s}
+.dark .meter i{background:#8FA8F0}
+.big .meter{height:76px;gap:5px;justify-content:center}
+.timer{font-size:84px;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums;text-align:center;line-height:1}
+.pill{flex-shrink:0;font-size:13px;font-weight:700;border-radius:999px;padding:5px 10px}
+.pill.q{color:var(--amber);background:var(--amber2)}
+.dot{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700}
+.dot:before{content:"";width:10px;height:10px;border-radius:50%;background:#FF5A4E}
+.dot.recd{color:#FF8A80}
+.dot.paused{color:#F5C36B}.dot.paused:before{border-radius:2px;background:#F5C36B}
+.stop{width:132px;height:132px;border-radius:50%;border:6px solid #3A3D3B;background:var(--dark2);color:var(--dink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:15px;align-self:center;margin-top:auto}
+.stop:before{content:"";width:34px;height:34px;border-radius:8px;background:#FF5A4E}
+.circle{width:96px;height:96px;border-radius:50%;display:flex;align-items:center;justify-content:center;align-self:center}
+.bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden}
+.bar>div{height:100%;background:var(--teal);border-radius:5px;transition:width .3s}
+.center{text-align:center}
+.grow{margin-top:auto}
+.warn{background:#FBE3E0;color:#6E1F18;border-radius:14px;padding:14px 16px;font-size:14px;line-height:1.45}
+.spacer{flex:1}
+</style>
+</head>
+<body>
+
+<!-- Sign in (only if not opened from the teacher app) -->
+<section class="screen" id="s-signin">
+  <div class="brand">
+    <div class="logo"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg></div>
+    <div><div style="font-weight:700;font-size:17px">Teacher's Helper</div><div class="small">Record a class</div></div>
+  </div>
+  <h1 style="margin-top:24px">Your class, turned into a lesson.</h1>
+  <p>Tip: open this from your teacher app with <b>Record a class</b> and you won't need to sign in here.</p>
+  <form id="f-signin" style="display:flex;flex-direction:column;gap:10px">
+    <label class="lab" for="code">Your teacher code</label>
+    <input class="code" id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. CEDAR-FALCON-42">
+    <div class="err" id="signin-err" role="alert"></div>
+    <button class="btn" id="b-signin" type="submit">Sign in</button>
+  </form>
+  <div class="note grow">You only sign in once on this phone.</div>
+</section>
+
+<!-- One-time mic permission -->
+<section class="screen" id="s-mic">
+  <div class="label">FIRST RECORDING ONLY</div>
+  <h1>Let the app use the mic</h1>
+  <p>Chrome will ask once. Tap <b>Allow</b>. If a clip-on mic is plugged in, the app uses it on its own.</p>
+  <div class="err" id="mic-err" role="alert"></div>
+  <button class="btn grow" id="b-mic">Turn on microphone</button>
+</section>
+
+<!-- Ready to record -->
+<section class="screen" id="s-ready">
+  <div class="top">
+    <div><div class="small">Ready to record</div><div style="font-size:22px;font-weight:800" id="t-name"></div></div>
+    <a class="small" id="a-back1" href="#" style="color:var(--teal);font-weight:600;padding:10px 0">Teacher app</a>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:10px">
+    <div style="font-size:15px;font-weight:700">Which class?</div>
+    <div id="classes" style="display:flex;flex-direction:column;gap:10px"></div>
+  </div>
+  <div class="card row">
+    <div class="meter" id="m-ready" aria-hidden="true"></div>
+    <div><div style="font-size:15px;font-weight:700" id="mic-title">Checking the mic…</div><div class="small" id="mic-name"></div></div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <div class="label">BEFORE YOU START</div>
+    <div class="check">✓&nbsp; Phone on Do Not Disturb</div>
+    <div class="check">✓&nbsp; Leave the app open. The screen stays on.</div>
+    <div class="check" id="battery" hidden></div>
+  </div>
+  <div class="err" id="ready-err" role="alert"></div>
+  <button class="btn rec grow" id="b-start">Start recording</button>
+</section>
+
+<!-- Recording -->
+<section class="screen big" id="s-rec">
+  <div class="top"><span class="dot recd">Recording</span><span class="small" id="r-class"></span></div>
+  <div style="margin-top:56px;display:flex;flex-direction:column;align-items:center;gap:8px">
+    <div class="timer" id="r-timer">00:00</div>
+    <div class="small" id="r-started"></div>
+  </div>
+  <div class="meter" id="m-rec" aria-hidden="true"></div>
+  <div class="card row">
+    <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8FA8F0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 16.6A5 5 0 0 0 18 7h-1.3A8 8 0 1 0 4 15.3"/><path d="M12 12v9"/><path d="M8 17l4 4 4-4"/></svg>
+    <div><div style="font-size:15px;font-weight:600">Saving to Teacher's Helper as you go</div><div class="small" id="r-saved">Starting…</div></div>
+  </div>
+  <div class="small center" style="line-height:1.5">Leave this screen open on your desk.<br>It won't go to sleep.</div>
+  <button class="stop" id="b-stop">Stop</button>
+</section>
+
+<!-- Tapped Stop -->
+<section class="screen" id="s-confirm">
+  <div class="top"><span class="dot recd" id="c-still">Still recording</span><span class="small" id="c-class"></span></div>
+  <div style="margin-top:90px;display:flex;flex-direction:column;gap:12px">
+    <h1 style="font-size:34px">Are you done with the class?</h1>
+    <p>The mic keeps going until you choose, so nothing is missed.</p>
+  </div>
+  <div class="grow" style="display:flex;flex-direction:column;gap:12px">
+    <button class="btn light" id="b-finish"><span style="font-weight:800;font-size:18px">Yes, class is over</span><small>Send it to Teacher's Helper</small></button>
+    <button class="btn ghost sub" id="b-pause"><span style="font-weight:700;font-size:17px">Pause for now</span><small>Same class, continue later</small></button>
+    <button class="btn link" id="b-keep">Keep recording</button>
+  </div>
+</section>
+
+<!-- Paused -->
+<section class="screen" id="s-paused">
+  <div class="top"><span class="dot paused">Paused</span><span class="small" id="p-class"></span></div>
+  <div style="margin-top:80px;display:flex;flex-direction:column;gap:14px">
+    <h1>Recording paused</h1>
+    <p id="p-why">The mic is off. Tap Keep recording to pick up right where you left off.</p>
+  </div>
+  <div class="card row">
+    <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8FA8F0" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 12l3 3 5-6"/></svg>
+    <div><div style="font-size:15px;font-weight:600">Nothing lost</div><div class="small" id="p-saved"></div></div>
+  </div>
+  <div class="err" id="paused-err" role="alert" style="color:#FFB4AB"></div>
+  <div class="grow" style="display:flex;flex-direction:column;gap:12px">
+    <button class="btn rec" id="b-resume">Keep recording</button>
+    <button class="btn ghost" id="b-finish2">Class is over, finish</button>
+  </div>
+</section>
+
+<!-- Sending -->
+<section class="screen" id="s-sending">
+  <div class="small" style="text-align:right" id="sd-class"></div>
+  <div class="circle" style="background:var(--teal2);margin-top:120px"><svg aria-hidden="true" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#2952CC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 16.6A5 5 0 0 0 18 7h-1.3A8 8 0 1 0 4 15.3"/><path d="M12 21v-9"/><path d="M8 16l4-4 4 4"/></svg></div>
+  <div class="center" style="display:flex;flex-direction:column;gap:8px">
+    <h1 style="font-size:28px">Sending the last part…</h1>
+    <p>A few seconds. Please keep the app open.</p>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <div class="bar" role="progressbar" aria-label="Upload progress"><div id="sd-bar" style="width:0%"></div></div>
+    <div class="small center" id="sd-text"></div>
+  </div>
+</section>
+
+<!-- Done -->
+<section class="screen" id="s-done">
+  <div style="margin-top:56px;display:flex;flex-direction:column;align-items:center;gap:16px">
+    <div class="circle" style="background:var(--teal)"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></div>
+    <h1 class="center" style="font-size:28px;line-height:1.2">Uploaded to<br>Teacher's Helper</h1>
+    <p class="center">You're all done. Nothing else to do.</p>
+  </div>
+  <div class="card" style="display:flex;flex-direction:column;gap:12px">
+    <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:17px;font-weight:700" id="d-class"></span><span class="small" id="d-min"></span></div>
+    <span class="small" id="d-when" style="margin-top:-6px"></span>
+    <div style="height:1px;background:#EEF0F2"></div>
+    <div class="row" style="align-items:flex-start"><span class="pill q">In the queue</span><span style="font-size:15px;line-height:1.45" id="d-ready">Your lesson draft will be ready to review soon.</span></div>
+  </div>
+  <div class="grow" style="display:flex;flex-direction:column;gap:12px">
+    <button class="btn" id="b-again">Record another class</button>
+    <a class="btn ghost" id="a-back2" href="#">Back to my teacher app</a>
+  </div>
+</section>
+
+<!-- No internet -->
+<section class="screen" id="s-offline">
+  <div style="margin-top:36px;display:flex;flex-direction:column;align-items:center;gap:16px">
+    <div class="circle" style="background:var(--amber2)"><svg aria-hidden="true" width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#8A4B00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8.8a15 15 0 0 1 20 0"/><path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8.5 16a5 5 0 0 1 7 0"/><path d="M12 20h.01"/><path d="M3 3l18 18"/></svg></div>
+    <h1 class="center" style="font-size:28px">Saved on this phone</h1>
+    <p class="center">No internet right now. Your class is safe and sends by itself when you're back on Wi-Fi.</p>
+  </div>
+  <div class="card" style="display:flex;flex-direction:column;gap:10px">
+    <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:17px;font-weight:700" id="o-class"></span><span class="small" id="o-min"></span></div>
+    <div class="bar"><div id="o-bar" style="width:0%;background:#C98A1E"></div></div>
+    <span class="small" id="o-text"></span>
+  </div>
+  <div class="note" id="o-tip">It sends while this app is open. If you close it, just open it again later and it picks up where it left off.</div>
+  <div class="warn" id="o-fail" role="status" hidden><b>Still no internet.</b> Your class is safe. It will send on its own as soon as Wi-Fi is back.</div>
+  <div class="grow" style="display:flex;flex-direction:column;gap:12px">
+    <button class="btn" id="b-retry">Try sending now</button>
+  </div>
+</section>
+
+<script>
+'use strict';
+/* ===== Settings ===== */
+var API = 'https://script.google.com/macros/s/AKfycbyRgJGynt4U_Fbi5pNQZEYkDFj-sMdBNARISFwWiSidrlE9Y660j34d05Uu9xAlqHB3/exec';
+var TEACHER_APP = API;
+var SEG_MS = (Number(new URLSearchParams(location.search).get('seg')) || 240) * 1000;   // one audio part every 4 minutes (?seg= for testing)
+var BITRATE = 32000;          // ~0.24 MB a minute
+var BARS = 15;
+
+/* ===== Small helpers ===== */
+var $ = function (id) { return document.getElementById(id); };
+var LS = {
+  get: function (k) { try { return localStorage.getItem('thr_' + k); } catch (e) { return null; } },
+  set: function (k, v) { try { if (v == null) localStorage.removeItem('thr_' + k); else localStorage.setItem('thr_' + k, v); } catch (e) {} }
+};
+function clock(ms) {
+  var s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), ss = s % 60;
+  var two = function (n) { return (n < 10 ? '0' : '') + n; };
+  return h ? h + ':' + two(m) + ':' + two(ss) : two(m) + ':' + two(ss);
+}
+function timeOf(d) { return new Date(d).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).toLowerCase().replace(/\s/g, ' '); }
+function mins(ms) { var m = Math.max(1, Math.round(ms / 60000)); return m + ' min'; }
+function show(id) {
+  document.querySelectorAll('.screen').forEach(function (s) { s.classList.toggle('on', s.id === 's-' + id); });
+  document.body.classList.toggle('dark', ['rec', 'confirm', 'paused'].indexOf(id) >= 0);
+  document.querySelector('meta[name=theme-color]').content = document.body.classList.contains('dark') ? '#121413' : '#F5F6F8';
+  CUR = id;
+  window.scrollTo(0, 0);
+}
+var CUR = '';
+function api(body) {
+  var ctl = window.AbortController ? new AbortController() : null;
+  var t = ctl ? setTimeout(function () { ctl.abort(); }, body.action === 'chunk' ? 60000 : 25000) : 0;
+  return fetch(API, { method: 'POST', body: JSON.stringify(body), redirect: 'follow', signal: ctl ? ctl.signal : undefined })
+    .finally(function () { clearTimeout(t); })
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function (j) { if (!j.ok) { var e = new Error(j.error || 'SERVER'); e.code = j.error; throw e; } return j; });
+}
+function backUrl() { return LS.get('back') || TEACHER_APP; }
+
+/* ===== Storage for audio parts (IndexedDB) ===== */
+var DB = null;
+function db() {
+  if (DB) return Promise.resolve(DB);
+  return new Promise(function (res, rej) {
+    var q = indexedDB.open('th-recorder', 1);
+    q.onupgradeneeded = function () {
+      var d = q.result;
+      d.createObjectStore('sessions', { keyPath: 'recId' });
+      var p = d.createObjectStore('parts', { keyPath: 'key' });
+      p.createIndex('recId', 'recId');
+    };
+    q.onsuccess = function () { DB = q.result; res(DB); };
+    q.onerror = function () { rej(q.error); };
+  });
+}
+function tx(store, mode, fn) {
+  return db().then(function (d) {
+    return new Promise(function (res, rej) {
+      var t = d.transaction(store, mode), s = t.objectStore(store), out;
+      var r = fn(s);
+      if (r && 'onsuccess' in r) r.onsuccess = function () { out = r.result; };
+      t.oncomplete = function () { res(out); };
+      t.onerror = function () { rej(t.error); };
+      t.onabort = function () { rej(t.error); };
+    });
+  });
+}
+var putSession = function (s) { return tx('sessions', 'readwrite', function (st) { return st.put(s); }); };
+var getSessions = function () { return tx('sessions', 'readonly', function (st) { return st.getAll(); }); };
+var delSession = function (id) { return tx('sessions', 'readwrite', function (st) { return st.delete(id); }); };
+var putPart = function (p) { return tx('parts', 'readwrite', function (st) { return st.put(p); }); };
+var delPart = function (k) { return tx('parts', 'readwrite', function (st) { return st.delete(k); }); };
+var allPartsOf = function (id) { return tx('parts', 'readonly', function (st) { return st.index('recId').getAll(id); }); };
+var partsOf = function (id) { return allPartsOf(id).then(function (l) { return (l || []).filter(function (p) { return !p.draft; }); }); };
+
+/* ===== State ===== */
+var ME = null;            // {token, teacher, classes}
+var SEL = null;           // selected class id
+var S = null;             // current session (also saved in IndexedDB)
+var stream = null, ac = null, analyser = null, levelTimer = 0;
+var rec = null, segStart = 0, segTimer = 0, tick = 0, wake = null;
+
+/* ===== Start up ===== */
+function boot() {
+  var h = new URLSearchParams(location.hash.slice(1));
+  if (h.get('back')) LS.set('back', h.get('back'));
+  var pass = h.get('pass');
+  if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+  $('a-back1').href = backUrl(); $('a-back2').href = backUrl();
+  var cached = LS.get('me');
+  if (cached) { try { ME = JSON.parse(cached); } catch (e) { ME = null; } }
+
+  var go = pass
+    ? api({ action: 'exchange', pass: pass }).then(saveMe).catch(function (e) { if (!ME) throw e; return refreshMe(); })
+    : (ME ? refreshMe() : Promise.reject(new Error('SIGN_IN')));
+
+  go.then(function () { return resumeOrReady(); })
+    .catch(function () { if (ME) return resumeOrReady(); LS.set('me', null); show('signin'); });
+}
+function saveMe(j) {
+  ME = { token: j.token || (ME && ME.token), teacher: j.teacher, classes: j.classes };
+  LS.set('me', JSON.stringify(ME));
+}
+function refreshMe() {
+  return api({ action: 'me', token: ME.token }).then(saveMe).catch(function (e) {
+    if (e.code === 'SIGN_IN') { ME = null; LS.set('me', null); throw e; }
+    // offline: keep the cached classes
+  });
+}
+
+function resumeOrReady() {
+  return getSessions().then(function (list) {
+    list = list || [];
+    var open = list.filter(function (s) { return !s.finished; })[0];
+    var unsent = list.filter(function (s) { return s.finished && !s.finishSent; })[0];
+    if (open) { S = open; S.paused = true; return recoverDraft(S).then(function () { showPaused('You left the app while recording. Everything up to ' + clock(S.recordedMs) + ' is saved.'); upload(); }); }
+    if (unsent) { S = unsent; finishFlow(); return; }
+    toReady();
+  });
+}
+
+function recoverDraft(s) {
+  return allPartsOf(s.recId).then(function (l) {
+    var drafts = (l || []).filter(function (p) { return p.draft; }).sort(function (a, b) { return a.startMs - b.startMs; });
+    var d = drafts.pop();
+    if (!d) return putSession(s);
+    drafts.forEach(function (x) { delPart(x.key); });
+    var seq = s.nextSeq++;
+    s.parts = s.nextSeq;
+    s.recordedMs = Math.max(s.recordedMs, d.startMs + d.durMs);
+    return putPart({ key: s.recId + ':' + seq, recId: s.recId, seq: seq, startMs: d.startMs, durMs: d.durMs, mime: d.mime, blob: d.blob })
+      .then(function () { return delPart(d.key); }).then(function () { return putSession(s); });
+  });
+}
+
+/* ===== Sign in ===== */
+$('f-signin').addEventListener('submit', function (ev) {
+  ev.preventDefault();
+  var code = $('code').value.trim();
+  $('signin-err').textContent = '';
+  if (!code) { $('signin-err').textContent = 'Type the code you were sent.'; return; }
+  $('b-signin').disabled = true; $('b-signin').textContent = 'Signing in…';
+  api({ action: 'signIn', code: code }).then(function (j) { saveMe(j); return resumeOrReady(); })
+    .catch(function (e) {
+      $('signin-err').textContent = e.code === 'BAD_CODE' ? "That code didn't match. Check the code you were sent and try again."
+        : e.code === 'SLOW_DOWN' ? 'Too many tries. Wait a minute and try again.' : "Couldn't reach Teacher's Helper. Check your internet and try again.";
+    })
+    .then(function () { $('b-signin').disabled = false; $('b-signin').textContent = 'Sign in'; });
+});
+
+/* ===== Ready ===== */
+function toReady() {
+  $('t-name').textContent = ME.teacher.displayName || '';
+  var last = LS.get('class');
+  var ids = ME.classes.map(function (c) { return c.id; });
+  SEL = ids.indexOf(last) >= 0 ? last : (ids[0] || null);
+  drawClasses();
+  battery();
+  show('ready');
+  micPermission().then(function (state) {
+    if (state === 'granted') return openMic().then(function () { meterInto('m-ready'); }).catch(micFailed);
+    show('mic');
+  });
+}
+function drawClasses() {
+  var box = $('classes'); box.innerHTML = '';
+  if (!ME.classes.length) { box.innerHTML = '<div class="note">You have no classes yet. Add one in your teacher app first.</div>'; return; }
+  ME.classes.forEach(function (c) {
+    var b = document.createElement('button');
+    b.className = 'cls' + (c.id === SEL ? ' sel' : '');
+    b.setAttribute('aria-pressed', c.id === SEL);
+    var meta = [c.periods, c.teacher].filter(Boolean).join(' · ');
+    b.innerHTML = '<span><b></b><span class="m"></span></span>' + (c.id === SEL ? '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2952CC" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 12l3 3 5-6"/></svg>' : '');
+    b.querySelector('b').textContent = c.name;
+    b.querySelector('.m').textContent = meta;
+    b.onclick = function () { SEL = c.id; LS.set('class', SEL); drawClasses(); };
+    box.appendChild(b);
+  });
+}
+function battery() {
+  if (!navigator.getBattery) return;
+  navigator.getBattery().then(function (b) {
+    var p = Math.round(b.level * 100), el = $('battery');
+    el.hidden = false;
+    el.textContent = (b.charging ? '✓  Charging, ' + p + '%' : (p >= 30 ? '✓  Battery ' + p + '%' : '!  Battery ' + p + '%: plug in if you can'));
+    el.style.color = p < 30 && !b.charging ? '#9B2C22' : '';
+  }).catch(function () {});
+}
+function micPermission() {
+  if (!navigator.permissions || !navigator.permissions.query) return Promise.resolve('prompt');
+  return navigator.permissions.query({ name: 'microphone' }).then(function (r) { return r.state; }).catch(function () { return 'prompt'; });
+}
+$('b-mic').onclick = function () {
+  $('mic-err').textContent = '';
+  openMic().then(function () { show('ready'); meterInto('m-ready'); }).catch(function (e) {
+    $('mic-err').textContent = e && e.name === 'NotAllowedError'
+      ? 'The mic is blocked. Tap the icon left of the web address, choose Permissions, and allow the microphone.'
+      : "Couldn't open the mic. Check it's plugged in and try again.";
+  });
+};
+function micFailed(e) {
+  $('mic-title').textContent = 'Mic not available';
+  $('mic-name').textContent = e && e.name === 'NotAllowedError' ? 'Allow the microphone for this site in Chrome' : 'Check the mic is plugged in';
+}
+
+/* ===== Mic + level meter ===== */
+function openMic() {
+  if (stream && stream.getAudioTracks().some(function (t) { return t.readyState === 'live'; })) return Promise.resolve(stream);
+  return navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: false, noiseSuppression: true, autoGainControl: true } })
+    .then(function (s) {
+      stream = s;
+      var tr = s.getAudioTracks()[0];
+      $('mic-title').textContent = 'Mic check: speak to test';
+      $('mic-name').textContent = 'Using: ' + (tr.label || 'phone mic');
+      tr.onended = function () { if (S && !S.paused && CUR !== 'paused') autoPause('The mic stopped (another app may be using it).'); };
+      tr.onmute = function () { if (S && !S.paused) $('r-saved').textContent = 'The mic seems busy (a call?). Recording resumes when it frees up.'; };
+      tr.onunmute = function () { if (S && !S.paused) savedLine(); };
+      startLevel(s);
+      return s;
+    });
+}
+function closeMic() {
+  if (stream) stream.getTracks().forEach(function (t) { t.onended = null; t.stop(); });
+  stream = null;
+  stopLevel();
+}
+function startLevel(s) {
+  stopLevel();
+  try {
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    var src = ac.createMediaStreamSource(s);
+    analyser = ac.createAnalyser(); analyser.fftSize = 512;
+    src.connect(analyser);
+  } catch (e) { analyser = null; }
+  var buf = new Uint8Array(512), heard = false;
+  levelTimer = setInterval(function () {
+    if (!analyser) return;
+    analyser.getByteTimeDomainData(buf);
+    var sum = 0; for (var i = 0; i < buf.length; i++) { var v = (buf[i] - 128) / 128; sum += v * v; }
+    var lvl = Math.min(1, Math.sqrt(sum / buf.length) * 6);
+    if (lvl > 0.25 && !heard && CUR === 'ready') { heard = true; $('mic-title').textContent = 'Mic check: we hear you'; }
+    LEVELS.push(lvl); if (LEVELS.length > BARS) LEVELS.shift();
+    drawMeter();
+  }, 100);
+}
+var LEVELS = [], METER = null;
+function stopLevel() { clearInterval(levelTimer); if (ac) { try { ac.close(); } catch (e) {} } ac = null; analyser = null; }
+function meterInto(id) {
+  METER = $(id);
+  if (!METER.children.length) for (var i = 0; i < BARS; i++) METER.appendChild(document.createElement('i'));
+}
+function drawMeter() {
+  if (!METER) return;
+  var max = METER.id === 'm-rec' ? 72 : 28;
+  for (var i = 0; i < BARS; i++) {
+    var v = LEVELS[i] || 0;
+    METER.children[i].style.height = Math.max(4, Math.round(v * max)) + 'px';
+  }
+}
+
+/* ===== Recording ===== */
+function pickMime() {
+  var c = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/ogg;codecs=opus'];
+  for (var i = 0; i < c.length; i++) if (window.MediaRecorder && MediaRecorder.isTypeSupported(c[i])) return c[i];
+  return '';
+}
+$('b-start').onclick = function () {
+  $('ready-err').textContent = '';
+  if (!SEL) { $('ready-err').textContent = 'Pick a class first.'; return; }
+  if (!window.MediaRecorder) { $('ready-err').textContent = "This browser can't record. Please use Chrome."; return; }
+  var c = ME.classes.filter(function (x) { return x.id === SEL; })[0];
+  LS.set('class', SEL);
+  openMic().then(function () {
+    var now = new Date();
+    S = {
+      recId: 'rec-' + now.toISOString().slice(0, 10).replace(/-/g, '') + '-' + Math.random().toString(36).slice(2, 10),
+      classId: c.id, className: c.name,
+      startedAt: now.toISOString(), recordedMs: 0, nextSeq: 0, parts: 0, startSent: false,
+      finished: false, finishSent: false, paused: false, lastSavedAt: 0, mime: pickMime()
+    };
+    return putSession(S).then(beginRecording);
+  }).catch(function (e) {
+    $('ready-err').textContent = e && e.name === 'NotAllowedError' ? 'The mic is blocked. Allow the microphone for this site in Chrome.' : "Couldn't start recording: " + (e && e.message || e);
+  });
+};
+function beginRecording() {
+  S.paused = false; putSession(S);
+  $('r-class').textContent = S.className; $('c-class').textContent = S.className;
+  $('r-started').textContent = 'Started ' + timeOf(S.startedAt);
+  meterInto('m-rec');
+  show('rec');
+  keepAwake();
+  newSegment();
+  clearInterval(tick);
+  tick = setInterval(function () {
+    var ms = S.recordedMs + (rec ? Date.now() - segStart : 0);
+    $('r-timer').textContent = clock(ms);
+    $('c-still').textContent = 'Still recording · ' + clock(ms);
+    if (CUR === 'rec') savedLine();
+  }, 500);
+  segTimer = setInterval(function () { if (rec && !S.paused) newSegment(); }, SEG_MS);
+  upload();
+}
+// Starts a new recorder first, then closes the old one, so there is no gap between parts.
+function newSegment() {
+  var prev = rec, prevStart = segStart;
+  var startMs = S.recordedMs + (prev ? Date.now() - prevStart : 0);
+  var opts = { audioBitsPerSecond: BITRATE }; if (S.mime) opts.mimeType = S.mime;
+  var r = new MediaRecorder(stream, opts), chunks = [];
+  r.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+  r.onerror = function () { autoPause('Recording stopped unexpectedly.'); };
+  r._startMs = startMs; r._chunks = chunks;
+  r.start(1000);
+  rec = r; segStart = Date.now();
+  var myStart = segStart;
+  // Every 10 s, keep what this part has so far on the phone, in case Chrome closes the page.
+  r._draft = setInterval(function () {
+    if (!chunks.length || rec !== r) return;
+    putPart({ key: S.recId + ':draft:' + startMs, recId: S.recId, draft: true, startMs: startMs, durMs: Date.now() - myStart, mime: r.mimeType || S.mime, blob: new Blob(chunks, { type: r.mimeType || S.mime || 'audio/webm' }) });
+  }, 10000);
+  if (prev) closeSegment(prev, prevStart);
+}
+function closeSegment(r, started) {
+  return new Promise(function (res) {
+    clearInterval(r._draft);
+    var seq = S.nextSeq++, startMs = r._startMs, durMs = Date.now() - started;
+    S.recordedMs = startMs + durMs;
+    r.onstop = function () {
+      var blob = new Blob(r._chunks, { type: r.mimeType || S.mime || 'audio/webm' });
+      S.parts = S.nextSeq;
+      var part = { key: S.recId + ':' + seq, recId: S.recId, seq: seq, startMs: startMs, durMs: durMs, mime: blob.type, blob: blob };
+      (blob.size ? putPart(part) : Promise.resolve()).then(function () { return delPart(S.recId + ':draft:' + startMs); }).then(function () { return putSession(S); }).then(function () { upload(); res(); });
+    };
+    if (r.state === 'inactive') { r.onstop(); return; }
+    try { r.stop(); } catch (e) { r.onstop(); }
+  });
+}
+function stopRecording() {
+  clearInterval(segTimer); clearInterval(tick);
+  var r = rec; rec = null;
+  var p = r ? closeSegment(r, segStart) : Promise.resolve();
+  return p.then(function () { releaseAwake(); });
+}
+
+/* Stop → ask */
+$('b-stop').onclick = function () { show('confirm'); };
+$('b-keep').onclick = function () { show('rec'); };
+$('b-pause').onclick = function () { pauseNow('The mic is off. Tap Keep recording to pick up right where you left off.'); };
+$('b-finish').onclick = function () { stopRecording().then(function () { closeMic(); finishFlow(); }); };
+$('b-finish2').onclick = function () { stopRecording().then(function () { closeMic(); finishFlow(); }); };
+$('b-resume').onclick = function () {
+  $('paused-err').textContent = '';
+  openMic().then(function () { beginRecording(); }).catch(function () { $('paused-err').textContent = "Couldn't open the mic. Try again."; });
+};
+function pauseNow(why) {
+  stopRecording().then(function () { S.paused = true; putSession(S); closeMic(); showPaused(why); });
+}
+function autoPause(why) { if (!S || S.paused || S.finished) return; pauseNow(why); }
+function showPaused(why) {
+  $('p-class').textContent = S.className;
+  $('p-why').textContent = why;
+  $('p-saved').textContent = 'All ' + clock(S.recordedMs) + ' so far is saved. Paused at ' + timeOf(Date.now()) + '.';
+  show('paused');
+}
+function savedLine() {
+  if (!S) return;
+  var t = S.lastSavedAt;
+  if (!t) { $('r-saved').textContent = S.nextSeq ? 'Waiting for internet to save. It will catch up.' : 'First save in a few minutes'; return; }
+  var m = Math.floor((Date.now() - t) / 60000);
+  $('r-saved').textContent = 'Last saved ' + (m < 1 ? 'just now' : m === 1 ? '1 minute ago' : m + ' minutes ago');
+}
+
+/* Screen stays on */
+function keepAwake() {
+  if (!('wakeLock' in navigator)) return;
+  navigator.wakeLock.request('screen').then(function (w) { wake = w; }).catch(function () {});
+}
+function releaseAwake() { if (wake) { try { wake.release(); } catch (e) {} } wake = null; }
+document.addEventListener('visibilitychange', function () {
+  if (document.visibilityState !== 'visible') return;
+  if (S && !S.paused && !S.finished && rec) {
+    keepAwake();
+    var live = stream && stream.getAudioTracks().some(function (t) { return t.readyState === 'live'; });
+    if (!live || rec.state === 'inactive') autoPause('The phone was locked or another app opened, so the mic stopped.');
+  }
+  upload();
+});
+window.addEventListener('beforeunload', function (e) { if (S && rec && !S.paused) { e.preventDefault(); e.returnValue = ''; } });
+
+/* ===== Upload queue ===== */
+var running = null, again = false, retryTimer = 0, failCount = 0;
+// One upload loop at a time. Anything that asks while it runs makes it go around once more.
+function upload() {
+  if (running) { again = true; return running; }
+  clearTimeout(retryTimer);
+  running = (async function () {
+    do {
+      again = false;
+      try {
+        var list = await getSessions();
+        for (var i = 0; i < (list || []).length; i++) await sendSession(list[i]);
+        failCount = 0;
+      } catch (e) {
+        failCount++;
+        clearTimeout(retryTimer);
+        retryTimer = setTimeout(upload, Math.min(60000, 5000 * failCount));
+        break;
+      }
+    } while (again);
+  })().finally(function () {
+    running = null;
+    if (CUR === 'sending' || CUR === 'offline') finishFlow(true);
+  });
+  return running;
+}
+function sendSession(s) {
+  var token = ME && ME.token; if (!token) return Promise.resolve();
+  var step = s.startSent ? Promise.resolve() : api({ action: 'start', token: token, recId: s.recId, classId: s.classId, startedAt: s.startedAt, device: navigator.userAgent }).then(function () {
+    s.startSent = true; return mergeSession(s.recId, { startSent: true });
+  });
+  return step.then(function () { return partsOf(s.recId); }).then(function (parts) {
+    parts.sort(function (a, b) { return a.seq - b.seq; });
+    return parts.reduce(function (p, part) {
+      return p.then(function () {
+        return toBase64(part.blob).then(function (b64) {
+          return api({ action: 'chunk', token: token, recId: s.recId, seq: part.seq, mime: part.mime, startMs: part.startMs, durMs: part.durMs, data: b64 });
+        }).then(function () { return delPart(part.key); }).then(function () {
+          return mergeSession(s.recId, { lastSavedAt: Date.now(), sentParts: (s.sentParts || 0) + 1 }).then(function (x) { s = x || s; });
+        });
+      });
+    }, Promise.resolve());
+  }).then(function () {
+    if (!s.finished || s.finishSent) return;
+    return partsOf(s.recId).then(function (left) {
+      if (left.length) return;
+      return api({ action: 'finish', token: token, recId: s.recId, parts: s.parts, totalMs: s.recordedMs, endedAt: s.endedAt }).then(function (j) {
+        return mergeSession(s.recId, { finishSent: true, readyBy: j.readyBy || null });
+      });
+    });
+  });
+}
+// Changes only the given fields, keeping what the recorder changed meanwhile.
+function mergeSession(id, patch) {
+  return tx('sessions', 'readonly', function (st) { return st.get(id); }).then(function (cur) {
+    if (!cur) return null;
+    Object.keys(patch).forEach(function (k) { cur[k] = patch[k]; });
+    if (S && S.recId === id) Object.keys(patch).forEach(function (k) { S[k] = patch[k]; });
+    return putSession(cur).then(function () { return cur; });
+  });
+}
+function toBase64(blob) {
+  return new Promise(function (res, rej) {
+    var r = new FileReader();
+    r.onload = function () { res(String(r.result).split(',')[1] || ''); };
+    r.onerror = function () { rej(r.error); };
+    r.readAsDataURL(blob);
+  });
+}
+window.addEventListener('online', function () { upload(); });
+
+/* ===== Finish ===== */
+function finishFlow(fromUpload) {
+  if (!S) return;
+  if (!S.finished) { S.finished = true; S.endedAt = new Date().toISOString(); S.paused = false; putSession(S).then(upload); }
+  else if (!fromUpload) upload();
+  $('sd-class').textContent = S.className + ' · ' + mins(S.recordedMs);
+  getSessions().then(function (list) {
+    var cur = (list || []).filter(function (x) { return x.recId === S.recId; })[0] || S;
+    S = cur;
+    if (cur.finishSent) return showDone(cur);
+    return partsOf(cur.recId).then(function (left) {
+      var total = Math.max(1, cur.parts || 1), sent = Math.max(0, total - left.length);
+      var pct = Math.round(sent / total * 100);
+      if (!navigator.onLine || (fromUpload && failCount > 0)) {
+        $('o-class').textContent = cur.className; $('o-min').textContent = mins(cur.recordedMs);
+        $('o-bar').style.width = pct + '%';
+        $('o-text').textContent = Math.round(cur.recordedMs * sent / total / 60000) + ' of ' + Math.max(1, Math.round(cur.recordedMs / 60000)) + ' minutes sent · waiting for Wi-Fi';
+        if (CUR !== 'offline') { $('o-fail').hidden = true; $('o-tip').hidden = false; $('b-retry').textContent = 'Try sending now'; }
+        show('offline');
+      } else {
+        $('sd-bar').style.width = Math.max(5, pct) + '%';
+        $('sd-text').textContent = sent + ' of ' + total + ' parts sent';
+        show('sending');
+      }
+    });
+  });
+}
+function showDone(s) {
+  $('d-class').textContent = s.className;
+  $('d-min').textContent = mins(s.recordedMs);
+  $('d-when').textContent = 'Today, ' + timeOf(s.startedAt) + '–' + timeOf(s.endedAt || Date.now());
+  var rb = s.readyBy;
+  $('d-ready').innerHTML = '';
+  $('d-ready').append('Your lesson draft will be ready to review by about ');
+  var b = document.createElement('b'); b.textContent = rb && rb.label ? rb.label + (rb.today ? '' : ' on the next school day') : 'the next lesson-building run';
+  $('d-ready').append(b, '.');
+  show('done');
+  delSession(s.recId);
+  S = null;
+}
+$('b-retry').onclick = function () {
+  var b = $('b-retry'); b.disabled = true; b.textContent = 'Trying…';
+  failCount = 0;
+  var wait = new Promise(function (r) { setTimeout(r, navigator.onLine ? 8000 : 900); });
+  Promise.race([upload(), wait]).then(function () {
+    setTimeout(function () {
+      b.disabled = false;
+      if (CUR === 'offline') { b.textContent = 'Try again'; $('o-fail').hidden = false; $('o-tip').hidden = true; }
+    }, 600);
+  });
+};
+$('b-again').onclick = function () { toReady(); };
+
+boot();
+</script>
+</body>
+</html>
