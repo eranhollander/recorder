@@ -11,6 +11,7 @@
 <style>
 :root{--bg:#F5F6F8;--ink:#1B1F24;--mute:#5B6470;--line:#E3E6EA;--card:#FFFFFF;--teal:#2952CC;--teal2:#E8EEFF;--red:#C8342A;--dark:#121413;--dark2:#1D211F;--dink:#F2F0EA;--dmute:#B9B6AE;--amber:#8A4B00;--amber2:#FCEBCB}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,-apple-system,sans-serif;-webkit-tap-highlight-color:transparent}
 body.dark{background:var(--dark);color:var(--dink)}
 button{font:inherit;cursor:pointer}
@@ -132,9 +133,13 @@ input.code:focus{outline:3px solid #9DB2F0;outline-offset:1px}
     <div class="small" id="r-started"></div>
   </div>
   <div class="meter" id="m-rec" aria-hidden="true"></div>
-  <div class="card row">
-    <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8FA8F0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 16.6A5 5 0 0 0 18 7h-1.3A8 8 0 1 0 4 15.3"/><path d="M12 12v9"/><path d="M8 17l4 4 4-4"/></svg>
-    <div><div style="font-size:15px;font-weight:600">Saving to Teacher's Helper as you go</div><div class="small" id="r-saved">Starting…</div></div>
+  <div class="card row" id="r-ok">
+    <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8FA8F0" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 12l3 3 5-6"/></svg>
+    <div style="font-size:15px;font-weight:600">Saving to Teacher's Helper as you go</div>
+  </div>
+  <div class="card row" id="r-warn" role="status" hidden style="background:#3A2E14">
+    <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F5C36B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
+    <div style="font-size:15px;font-weight:600;color:#F5C36B;line-height:1.4" id="r-warn-text">No internet right now. Your recording is safe on this phone and will send when you're back online.</div>
   </div>
   <div class="small center" style="line-height:1.5">Leave this screen open on your desk.<br>It won't go to sleep.</div>
   <button class="stop" id="b-stop">Stop</button>
@@ -440,8 +445,8 @@ function openMic() {
       $('mic-title').textContent = 'Mic check: speak to test';
       $('mic-name').textContent = 'Using: ' + (tr.label || 'phone mic');
       tr.onended = function () { if (S && !S.paused && CUR !== 'paused') autoPause('The mic stopped (another app may be using it).'); };
-      tr.onmute = function () { if (S && !S.paused) $('r-saved').textContent = 'The mic seems busy (a call?). Recording resumes when it frees up.'; };
-      tr.onunmute = function () { if (S && !S.paused) savedLine(); };
+      tr.onmute = function () { if (S && !S.paused) { MIC_BUSY = true; savedLine(); } };
+      tr.onunmute = function () { MIC_BUSY = false; if (S && !S.paused) savedLine(); };
       startLevel(s);
       return s;
     });
@@ -464,8 +469,10 @@ function startLevel(s) {
     if (!analyser) return;
     analyser.getByteTimeDomainData(buf);
     var sum = 0; for (var i = 0; i < buf.length; i++) { var v = (buf[i] - 128) / 128; sum += v * v; }
-    var lvl = Math.min(1, Math.sqrt(sum / buf.length) * 6);
-    if (lvl > 0.25 && !heard && CUR === 'ready') { heard = true; $('mic-title').textContent = 'Mic check: we hear you'; }
+    // Loudness in decibels: silence ~0, a normal speaking voice about half, a raised voice near the top.
+    var db = 20 * Math.log10(Math.sqrt(sum / buf.length) + 1e-6);
+    var lvl = Math.max(0, Math.min(1, (db + 60) / 60));
+    if (lvl > 0.3 && !heard && CUR === 'ready') { heard = true; $('mic-title').textContent = 'Mic check: we hear you'; }
     LEVELS.push(lvl); if (LEVELS.length > BARS) LEVELS.shift();
     drawMeter();
   }, 100);
@@ -589,12 +596,19 @@ function showPaused(why) {
   $('p-saved').textContent = 'All ' + clock(S.recordedMs) + ' so far is saved. Paused at ' + timeOf(Date.now()) + '.';
   show('paused');
 }
+// Quiet when all is well; an amber note only when something needs her to know.
+var MIC_BUSY = false;
 function savedLine() {
   if (!S) return;
-  var t = S.lastSavedAt;
-  if (!t) { $('r-saved').textContent = S.nextSeq ? 'Waiting for internet to save. It will catch up.' : 'First save in a few minutes'; return; }
-  var m = Math.floor((Date.now() - t) / 60000);
-  $('r-saved').textContent = 'Last saved ' + (m < 1 ? 'just now' : m === 1 ? '1 minute ago' : m + ' minutes ago');
+  var msg = '';
+  if (MIC_BUSY) msg = 'The mic seems busy (a call?). Recording picks up again when it frees up.';
+  else {
+    var behind = S.nextSeq > 0 && (Date.now() - (S.lastSavedAt || Date.parse(S.startedAt))) > SEG_MS * 2 + 60000;
+    if (!navigator.onLine || failCount > 1 || behind) msg = "No internet right now. Your recording is safe on this phone and will send when you're back online.";
+  }
+  $('r-ok').hidden = !!msg;
+  $('r-warn').hidden = !msg;
+  if (msg) $('r-warn-text').textContent = msg;
 }
 
 /* Screen stays on */
