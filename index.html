@@ -726,15 +726,40 @@ function finishFlow(fromUpload) {
     });
   });
 }
+// Lesson building runs weekdays at 6:05 am and 4:05 pm Eastern (since Nov 26); a draft is ready ~15 min later.
+// Building is paused until teachers record on their own: set BUILD_PAUSED to false when it's turned back on.
+var BUILD_PAUSED = true;
+var BUILD_RUNS = [6 * 60 + 5, 16 * 60 + 5];
+function readyByText(now) {
+  var f = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour12: false, weekday: 'short', hour: 'numeric', minute: 'numeric' });
+  var p = {}; f.formatToParts(now || new Date()).forEach(function (x) { p[x.type] = x.value; });
+  var dow = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(p.weekday) + 1;
+  var cutoff = (Number(p.hour) % 24) * 60 + Number(p.minute) + 20; // time to finish uploading and transcribe
+  var names = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+  for (var d = 0; d <= 7; d++) {
+    var day = (dow - 1 + d) % 7;
+    if (day > 4) continue;
+    for (var i = 0; i < BUILD_RUNS.length; i++) {
+      if (d === 0 && BUILD_RUNS[i] < cutoff) continue;
+      var r = BUILD_RUNS[i] + 15, h = Math.floor(r / 60), m = r % 60;
+      var t = ((h + 11) % 12 + 1) + ':' + (m < 10 ? '0' : '') + m + (h < 12 ? ' am' : ' pm');
+      return t + ' ' + (d === 0 ? 'today' : d === 1 ? 'tomorrow' : names[day]);
+    }
+  }
+  return '';
+}
 function showDone(s) {
   $('d-class').textContent = s.className;
   $('d-min').textContent = mins(s.recordedMs);
   $('d-when').textContent = 'Today, ' + timeOf(s.startedAt) + '–' + timeOf(s.endedAt || Date.now());
-  var rb = s.readyBy;
   $('d-ready').innerHTML = '';
-  $('d-ready').append('Your lesson draft will be ready to review by about ');
-  var b = document.createElement('b'); b.textContent = rb && rb.label ? rb.label + (rb.today ? '' : ' on the next school day') : 'the next lesson-building run';
-  $('d-ready').append(b, '.');
+  var when = BUILD_PAUSED ? '' : readyByText(new Date(s.endedAt || Date.now()));
+  if (when) {
+    var b = document.createElement('b'); b.textContent = when;
+    $('d-ready').append('Your lesson draft will be ready to review by about ', b, '.');
+  } else {
+    $('d-ready').append("Your lesson draft will show up in your teacher app when it's ready.");
+  }
   show('done');
   delSession(s.recId);
   S = null;
