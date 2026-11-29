@@ -45,6 +45,7 @@ input.code:focus{outline:3px solid #9DB2F0;outline-offset:1px}
 .btn.del{background:none;color:#B3261E;min-height:48px;font-weight:600;font-size:16px;border-top:1px solid var(--line);border-radius:0;margin-top:6px}
 .dark .btn.del{color:#FFB4AB;border-top-color:#2E3230}
 .btn.danger{background:#B3261E}
+.callbox{margin-top:auto;background:#3B1512;border:2px solid #E5534B;border-radius:18px;padding:22px 18px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;color:#FFDAD5}
 .done-note{background:#E7F4EC;color:#1E6B3A;border-radius:12px;padding:12px 14px;font-size:15px;font-weight:600}
 .err{color:#9B2C22;font-size:14px;font-weight:600;min-height:20px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
@@ -191,6 +192,10 @@ input.code:focus{outline:3px solid #9DB2F0;outline-offset:1px}
     <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F5C36B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
     <div style="font-size:15px;font-weight:600;color:#F5C36B;line-height:1.4" id="r-warn-text">No internet right now. Your recording is safe on this phone and will send when you're back online.</div>
   </div>
+  <div class="card row" id="r-back" role="status" hidden style="background:#12301F">
+    <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7FD6A0" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><circle cx="12" cy="12" r="10"/><path d="M8 12l3 3 5-6"/></svg>
+    <div style="font-size:15px;font-weight:600;color:#9FE3B8">Recording again</div>
+  </div>
   <button class="btn light snapbtn" id="b-snap" hidden>
     <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#121413" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
     <span class="col"><b>Snap the board</b><small id="snap-sub">Recording keeps going</small></span>
@@ -301,6 +306,21 @@ input.code:focus{outline:3px solid #9DB2F0;outline-offset:1px}
   </div>
 </section>
 
+<!-- A call (or another app) took the mic (Eran, Nov 29) -->
+<section class="screen" id="s-call">
+  <div class="top"><span class="dot paused">Not recording</span><span class="small" id="cl-class"></span></div>
+  <div class="callbox" role="alert">
+    <svg aria-hidden="true" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#FFB4AB" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 7v6"/><path d="M12 16.5h.01"/></svg>
+    <div style="font-size:20px;font-weight:800;line-height:1.3">A call interrupted the recording</div>
+    <div style="font-size:16px;line-height:1.45">Tap to continue recording or end the class.</div>
+  </div>
+  <div class="err" id="call-err" role="alert" style="color:#FFB4AB"></div>
+  <div class="grow" style="display:flex;flex-direction:column;gap:12px">
+    <button class="btn rec" id="b-call-go">Continue recording</button>
+    <button class="btn ghost" id="b-call-end">Class is over, end recording</button>
+  </div>
+</section>
+
 <!-- Delete? -->
 <section class="screen" id="s-delete">
   <div class="top"><span class="small" id="x-class"></span></div>
@@ -333,7 +353,7 @@ input.code:focus{outline:3px solid #9DB2F0;outline-offset:1px}
   <div style="margin-top:56px;display:flex;flex-direction:column;align-items:center;gap:16px">
     <div class="circle" style="background:var(--teal)"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></div>
     <h1 class="center" style="font-size:28px;line-height:1.2">Uploaded to<br>Teacher's Helper</h1>
-    <p class="center">You're all done. Nothing else to do.</p>
+    <p class="center" id="d-sub">You're all done. Nothing else to do.</p>
   </div>
   <div class="card" style="display:flex;flex-direction:column;gap:12px">
     <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:17px;font-weight:700" id="d-class"></span><span class="small" id="d-min"></span></div>
@@ -391,7 +411,7 @@ function mins(ms) { var m = Math.max(1, Math.round(ms / 60000)); return m + ' mi
 function show(id) {
   document.querySelectorAll('.screen').forEach(function (s) { s.classList.toggle('on', s.id === 's-' + id); });
   if (id !== 'cam' && CUR === 'cam') leaveCam();
-  document.body.classList.toggle('dark', ['rec', 'confirm', 'paused', 'delete', 'cam', 'snap', 'board', 'photos'].indexOf(id) >= 0);
+  document.body.classList.toggle('dark', ['rec', 'confirm', 'paused', 'call', 'delete', 'cam', 'snap', 'board', 'photos'].indexOf(id) >= 0);
   document.querySelector('meta[name=theme-color]').content = document.body.classList.contains('dark') ? '#121413' : '#F5F6F8';
   CUR = id;
   if (id === 'rec' && $('m-rec')) { meterInto('m-rec'); snapLine(); }
@@ -489,6 +509,7 @@ function resumeOrReady() {
     var open = list.filter(function (s) { return !s.finished && !s.deleted; })[0];
     var unsent = list.filter(function (s) { return s.finished && !s.finishSent && !s.deleted; })[0];
     if (list.some(function (s) { return s.deleted; })) upload();
+    if (open && open.call) { S = open; S.paused = true; return recoverDraft(S).then(function () { if (!callCheck()) showCall(); upload(); }); }
     if (open) { S = open; S.paused = true; return recoverDraft(S).then(function () { showPaused('You left the app while recording. Everything up to ' + clock(S.recordedMs) + ' is saved.'); upload(); }); }
     if (unsent) { S = unsent; finishFlow(); return; }
     toReady();
@@ -589,9 +610,9 @@ function openMic() {
       var tr = s.getAudioTracks()[0];
       $('mic-title').textContent = 'Mic check: speak to test';
       $('mic-name').textContent = 'Using: ' + (tr.label || 'phone mic');
-      tr.onended = function () { if (CUR === 'cam' && CAM_CTX === 'class') { camBrokeMic(); return; } if (S && !S.paused && CUR !== 'paused') autoPause('The mic stopped (another app may be using it).'); };
-      tr.onmute = function () { if (S && !S.paused) { MIC_BUSY = true; savedLine(); } };
-      tr.onunmute = function () { MIC_BUSY = false; if (S && !S.paused) savedLine(); };
+      tr.onended = function () { if (CUR === 'cam' && CAM_CTX === 'class') { camBrokeMic(); return; } micLost('ended'); };
+      tr.onmute = function () { MUTE_AT = Date.now(); setTimeout(function () { if (tr.muted && stream && stream.getAudioTracks()[0] === tr) micLost('mute'); }, 1500); };
+      tr.onunmute = function () { MUTE_AT = 0; };
       startLevel(s);
       return s;
     });
@@ -608,6 +629,8 @@ function startLevel(s) {
     var src = ac.createMediaStreamSource(s);
     analyser = ac.createAnalyser(); analyser.fftSize = 512;
     src.connect(analyser);
+    // iPhone: a call puts the audio "interrupted" (the meter freezes). Treat it as a lost mic.
+    ac.onstatechange = function () { if (ac && ac.state === 'interrupted') { MUTE_AT = MUTE_AT || Date.now(); micLost('interrupted'); } };
   } catch (e) { analyser = null; }
   var buf = new Uint8Array(512), heard = false;
   levelTimer = setInterval(function () {
@@ -680,6 +703,8 @@ function beginRecording() {
     if (CUR === 'cam' && CAM_CTX === 'class') $('cam-dot').textContent = 'Recording ' + clock(ms);
     if (CUR === 'snap' && SNAP_CTX === 'class') $('sn-dot').textContent = 'Recording ' + clock(ms);
     if (CUR === 'rec') savedLine();
+    var t0 = stream && stream.getAudioTracks()[0];
+    if (t0 && t0.muted && MUTE_AT && Date.now() - MUTE_AT > 2000) micLost('mute');
   }, 500);
   segTimer = setInterval(function () { if (rec && !S.paused) newSegment(); }, SEG_MS);
   upload();
@@ -703,10 +728,10 @@ function newSegment() {
   }, 10000);
   if (prev) closeSegment(prev, prevStart);
 }
-function closeSegment(r, started) {
+function closeSegment(r, started, endAt) {
   return new Promise(function (res) {
     clearInterval(r._draft);
-    var seq = S.nextSeq++, startMs = r._startMs, durMs = Date.now() - started, id = S.recId;
+    var seq = S.nextSeq++, startMs = r._startMs, durMs = Math.max(0, (endAt || Date.now()) - started), id = S.recId;
     S.recordedMs = startMs + durMs;
     r.onstop = function () {
       if (GONE[id]) { res(); return; }
@@ -719,10 +744,10 @@ function closeSegment(r, started) {
     try { r.stop(); } catch (e) { r.onstop(); }
   });
 }
-function stopRecording() {
+function stopRecording(endAt) {
   clearInterval(segTimer); clearInterval(tick);
   var r = rec; rec = null;
-  var p = r ? closeSegment(r, segStart) : Promise.resolve();
+  var p = r ? closeSegment(r, segStart, endAt && endAt > segStart ? endAt : 0) : Promise.resolve();
   return p.then(function () { releaseAwake(); });
 }
 
@@ -778,19 +803,118 @@ function showPaused(why) {
   show('paused');
 }
 // Quiet when all is well; an amber note only when something needs her to know.
-var MIC_BUSY = false;
+var MUTE_AT = 0;
 function savedLine() {
   if (!S) return;
   var msg = '';
-  if (MIC_BUSY) msg = 'The mic seems busy (a call?). Recording picks up again when it frees up.';
-  else {
+  {
     var behind = S.nextSeq > 0 && (Date.now() - (S.lastSavedAt || Date.parse(S.startedAt))) > SEG_MS * 2 + 60000;
     if (!navigator.onLine || failCount > 1 || behind) msg = "No internet right now. Your recording is safe on this phone and will send when you're back online.";
   }
-  $('r-ok').hidden = !!msg;
+  $('r-ok').hidden = !!msg || !$('r-back').hidden;
   $('r-warn').hidden = !msg;
   if (msg) $('r-warn-text').textContent = msg;
 }
+
+/* ===== A call or another app took the mic (Eran, Nov 29) =====
+ * iPhone: a call takes the mic and it never comes back by itself (the meter freezes, nothing records).
+ * Android: a ringing call doesn't take the mic; answering one may.
+ * We stop the clock where the audio stopped, send what we have right away, and show the red call screen.
+ * When the call ends we try to reopen the mic ourselves; if the phone needs a tap, the screen stays and
+ * Android buzzes nonstop until she taps. 10 minutes with no tap = she tapped "end recording"
+ * (the server does the same if the phone goes quiet, e.g. locked in a pocket). The gap goes into the transcript. */
+var CALL_END_MS = 10 * 60000, CALL_POLL = null, CALL_BUZZ = null, CALL_TRYING = false;
+function micLost(why) {
+  if (!S || S.finished || S.paused || S.call || !rec) return;
+  if (CUR === 'cam' || CUR === 'snap' || CUR === 'delete') return;
+  var at = MUTE_AT || Date.now();
+  if (at < segStart) at = segStart;
+  S.call = { wallAt: at, atMs: S.recordedMs + (at - segStart), why: why };
+  S.callSent = 0;
+  stopRecording(at).then(function () {
+    S.paused = true; putSession(S); closeMic(); MUTE_AT = 0;
+    showCall(); upload();
+  });
+}
+function showCall() {
+  $('cl-class').textContent = S.className;
+  $('call-err').textContent = '';
+  show('call');
+  keepAwake();
+  clearInterval(CALL_POLL);
+  CALL_POLL = setInterval(callCheck, 3000);
+}
+// Returns true if the class was ended (10 minutes passed).
+function callCheck() {
+  if (!S || !S.call || S.finished) { callStop(); return false; }
+  if (Date.now() - S.call.wallAt >= CALL_END_MS) { callTimeout(); return true; }
+  if (CUR !== 'call') showCall();
+  if (document.visibilityState === 'visible') callAuto();
+  return false;
+}
+function callStop() { clearInterval(CALL_POLL); CALL_POLL = null; clearInterval(CALL_BUZZ); CALL_BUZZ = null; try { navigator.vibrate && navigator.vibrate(0); } catch (e) {} }
+function buzz() {
+  if (CALL_BUZZ || !navigator.vibrate) return;
+  var go = function () { try { navigator.vibrate([700, 300]); } catch (e) {} };
+  go(); CALL_BUZZ = setInterval(go, 1000);
+}
+// Try to get the mic back without a tap. It only counts if the mic is live, not muted, and the audio is running.
+function callAuto() {
+  if (CALL_TRYING) return;
+  CALL_TRYING = true;
+  micBack(false).then(function (ok) {
+    CALL_TRYING = false;
+    if (ok) callResume(); else buzz();
+  });
+}
+function micBack(tapped) {
+  closeMic();
+  return openMic().then(function () {
+    var tr = stream && stream.getAudioTracks()[0];
+    var p = ac && ac.state !== 'running' ? ac.resume().catch(function () {}) : Promise.resolve();
+    return p.then(function () { return new Promise(function (r) { setTimeout(r, tapped ? 300 : 1200); }); }).then(function () {
+      var ok = tr && tr.readyState === 'live' && !tr.muted && (!ac || ac.state === 'running');
+      if (!ok) closeMic();
+      return !!ok;
+    });
+  }).catch(function () { closeMic(); return false; });
+}
+function callResume() {
+  if (!S || !S.call) return;
+  var missed = Math.max(0, Date.now() - S.call.wallAt);
+  (S.gaps = S.gaps || []).push({ atMs: S.call.atMs, missedMs: missed, why: 'call' });
+  S.call = null;
+  callStop();
+  beginRecording();
+  $('r-back').hidden = false; $('r-ok').hidden = true;
+  setTimeout(function () { $('r-back').hidden = true; savedLine(); }, 10000);
+}
+function callTimeout() {
+  callStop();
+  if (!S || S.finished) return;
+  S.endedBy = 'call-timeout';
+  S.endedAt = new Date(S.call.wallAt).toISOString();
+  S.call = null;
+  closeMic();
+  finishFlow();
+}
+$('b-call-go').onclick = function () {
+  $('call-err').textContent = '';
+  callStop();
+  micBack(true).then(function (ok) {
+    if (ok) callResume();
+    else { $('call-err').textContent = "The mic is still busy. If you're on a call, end it, then tap Continue recording."; CALL_POLL = setInterval(callCheck, 3000); }
+  });
+};
+$('b-call-end').onclick = function () {
+  callStop();
+  if (!S) return;
+  S.endedAt = new Date(S.call ? S.call.wallAt : Date.now()).toISOString();
+  S.call = null; S.paused = false;
+  closeMic();
+  putSession(S);
+  if (CAM_MODE === 'off') finishFlow(); else showBoard();
+};
 
 /* Screen stays on */
 function keepAwake() {
@@ -800,13 +924,18 @@ function keepAwake() {
 function releaseAwake() { if (wake) { try { wake.release(); } catch (e) {} } wake = null; }
 document.addEventListener('visibilitychange', function () {
   if (document.visibilityState !== 'visible') return;
-  if (S && !S.paused && !S.finished && rec) {
+  if (S && S.call && !S.finished) { callCheck(); }
+  else if (S && !S.paused && !S.finished && rec) {
     keepAwake();
     var live = stream && stream.getAudioTracks().some(function (t) { return t.readyState === 'live'; });
-    if (!live || rec.state === 'inactive') autoPause('The phone was locked or another app opened, so the mic stopped.');
+    var muted = stream && stream.getAudioTracks().some(function (t) { return t.muted; });
+    if (muted || (ac && ac.state === 'interrupted')) micLost('mute');
+    else if (!live || rec.state === 'inactive') autoPause('The phone was locked or another app opened, so the mic stopped.');
   }
   upload();
 });
+window.addEventListener('focus', function () { if (S && S.call) callCheck(); });
+window.addEventListener('pageshow', function () { if (S && S.call) callCheck(); });
 window.addEventListener('beforeunload', function (e) { if (S && rec && !S.paused) { e.preventDefault(); e.returnValue = ''; } });
 
 /* ===== Board photos (Eran, Nov 28) =====
@@ -1125,13 +1254,25 @@ function sendSession(s) {
       });
     }, Promise.resolve());
   }).then(function () {
+    // The class was interrupted (a call): tell the server, so it can end the class after 10 minutes if the phone goes quiet.
+    var cur = S && S.recId === s.recId ? S : s;
+    var lenient = function (e) { if (!e.code) throw e; };
+    if (cur.call && !cur.callSent) {
+      var at = cur.call.wallAt;
+      return api({ action: 'interrupt', token: token, recId: s.recId, atMs: cur.call.atMs, at: new Date(at).toISOString() })
+        .then(function () { return mergeSession(s.recId, { callSent: at }); }, lenient);
+    }
+    if (!cur.call && cur.callSent && !s.finished && !cur.endedAt) {
+      return api({ action: 'resume', token: token, recId: s.recId }).then(function () { return mergeSession(s.recId, { callSent: 0 }); }, lenient);
+    }
+  }).then(function () {
     return sendPhotos(s, token);
   }).then(function () {
     if (!s.finished || s.finishSent) return;
     return Promise.all([partsOf(s.recId), photosOf(s.recId)]).then(function (lr) {
       if (lr[0].length || (lr[1].length && !PHOTO_SKIP)) return;
       var cur = S && S.recId === s.recId ? S : s;
-      return api({ action: 'finish', token: token, recId: s.recId, parts: s.parts, photos: (cur.thumbs || []).length, totalMs: s.recordedMs, endedAt: s.endedAt }).then(function (j) {
+      return api({ action: 'finish', token: token, recId: s.recId, parts: s.parts, photos: (cur.thumbs || []).length, totalMs: s.recordedMs, endedAt: s.endedAt, gaps: cur.gaps || [], endedBy: cur.endedBy || '' }).then(function (j) {
         return mergeSession(s.recId, { finishSent: true, readyBy: j.readyBy || null });
       });
     });
@@ -1159,7 +1300,7 @@ window.addEventListener('online', function () { upload(); });
 /* ===== Finish ===== */
 function finishFlow(fromUpload) {
   if (!S) return;
-  if (!S.finished) { S.finished = true; S.endedAt = new Date().toISOString(); S.paused = false; putSession(S).then(upload); }
+  if (!S.finished) { S.finished = true; S.endedAt = S.endedAt || new Date().toISOString(); S.paused = false; putSession(S).then(upload); }
   else if (!fromUpload) upload();
   $('sd-class').textContent = S.className + ' · ' + mins(S.recordedMs);
   getSessions().then(function (list) {
@@ -1193,6 +1334,7 @@ function readyByText(end) {
   return f.format(t).replace(' AM', ' am').replace(' PM', ' pm');
 }
 function showDone(s) {
+  $('d-sub').textContent = s.endedBy === 'call-timeout' ? 'This class ended after the call. What was recorded before it is sent.' : "You're all done. Nothing else to do.";
   $('d-class').textContent = s.className;
   var np = (s.thumbs || []).length;
   $('d-min').textContent = mins(s.recordedMs) + (np ? ' · ' + np + ' board photo' + (np === 1 ? '' : 's') : '');
