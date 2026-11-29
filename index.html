@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F5F6F8">
 <meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Record class">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>Teacher's Helper – Record a class</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -38,6 +44,10 @@ p{margin:0;font-size:16px;line-height:1.5;color:var(--mute)}
 .btn.sub{flex-direction:column;gap:2px;min-height:64px}
 .btn.sub small{font-size:13px;font-weight:500;opacity:.8}
 label.lab{font-size:15px;font-weight:600}
+.hs{background:var(--teal2);border:1.5px solid #B9C8F5;border-radius:16px;padding:14px 14px 14px 16px;display:flex;flex-direction:column;gap:10px;color:#1D3A91}
+.hs-x{background:none;border:none;color:#1D3A91;width:36px;height:36px;margin:-8px -8px 0 0;display:flex;align-items:center;justify-content:center;flex-shrink:0;border-radius:10px}
+.hs .btn{min-height:46px;font-size:16px}
+.hs .btn.ghost{color:#1D3A91;border-color:#B9C8F5;font-size:15px}
 input.code{height:56px;border-radius:14px;border:1.5px solid #D5D9DF;background:#fff;padding:0 16px;font:600 20px Inter,system-ui,sans-serif;letter-spacing:.06em;color:var(--ink);width:100%;text-transform:uppercase}
 input.code:focus{outline:3px solid #9DB2F0;outline-offset:1px}
 .exit{display:inline-flex;align-items:center;gap:6px;color:var(--teal);font-weight:600;font-size:15px;text-decoration:none;min-height:44px;padding-right:12px}
@@ -152,6 +162,19 @@ input.code:focus{outline:3px solid #9DB2F0;outline-offset:1px}
 <section class="screen" id="s-ready">
   <a class="exit a-back" id="a-back1" href="#"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>Back to my teacher app</a>
   <div class="done-note" id="ready-note" role="status" hidden>Recording deleted</div>
+  <div class="hs" id="hs-card" hidden>
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
+      <div style="font-size:16px;font-weight:700;line-height:1.35">Put Record on your home screen</div>
+      <button class="hs-x" id="hs-later" aria-label="Not now"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+    </div>
+    <div style="font-size:14px;line-height:1.5" id="hs-text">Next class, tap the icon and you're right here, already signed in.</div>
+    <div id="hs-steps" hidden style="font-size:14px;line-height:1.6"></div>
+    <div style="display:flex;gap:8px">
+      <button class="btn" id="hs-add" hidden>Add to home screen</button>
+      <button class="btn" id="hs-done" hidden>I added it</button>
+      <button class="btn ghost" id="hs-never" hidden>Don't show again</button>
+    </div>
+  </div>
   <div><div class="small">Ready to record</div><div style="font-size:22px;font-weight:800" id="t-name"></div></div>
   <div style="display:flex;flex-direction:column;gap:10px">
     <div style="font-size:15px;font-weight:700">Which class?</div>
@@ -414,6 +437,7 @@ function show(id) {
   document.body.classList.toggle('dark', ['rec', 'confirm', 'paused', 'call', 'delete', 'cam', 'snap', 'board', 'photos'].indexOf(id) >= 0);
   document.querySelector('meta[name=theme-color]').content = document.body.classList.contains('dark') ? '#121413' : '#F5F6F8';
   CUR = id;
+  if (id === 'ready') hsShow();
   if (id === 'rec' && $('m-rec')) { meterInto('m-rec'); snapLine(); }
   window.scrollTo(0, 0);
 }
@@ -915,6 +939,63 @@ $('b-call-end').onclick = function () {
   putSession(S);
   if (CAM_MODE === 'off') finishFlow(); else showBoard();
 };
+
+/* ===== Home-screen icon (Eran, Nov 29) =====
+ * One icon per phone. It opens the recorder straight on "Which class?", already signed in.
+ * The card sits on the class screen. It goes away for good once the icon is added:
+ * Android Chrome adds it in one tap and tells us; iPhone can't, so she taps "I added it" (or "Don't show again").
+ * Opening the recorder from the icon also hides it for good. The X hides it for today only. */
+var HS_PROMPT = null;
+var HS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+var HS_PHONE = HS_IOS || /Android|Mobile/i.test(navigator.userAgent);
+function hsInApp() {
+  return (window.matchMedia && (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches)) ||
+    navigator.standalone === true || /[?&]from=icon\b/.test(location.search);
+}
+function hsState() { try { return localStorage.getItem('thr_hs') || ''; } catch (e) { return ''; } }
+function hsSet(v) { try { localStorage.setItem('thr_hs', v); } catch (e) {} }
+function hsToday() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+function hsHidden() {
+  var st = hsState();
+  return !HS_PHONE || st === 'added' || st === 'never' || st === 'later:' + hsToday();
+}
+function hsShow() {
+  var c = $('hs-card');
+  if (hsInApp()) hsSet('added');
+  if (hsHidden()) { c.hidden = true; return; }
+  var steps = $('hs-steps');
+  if (HS_PROMPT) {
+    // Android Chrome (and Edge): the page can add the icon itself.
+    $('hs-add').hidden = false; $('hs-done').hidden = true; $('hs-never').hidden = true; steps.hidden = true;
+  } else {
+    var share = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M12 3v12"/><path d="m8 7 4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
+    var ua = navigator.userAgent, first;
+    if (HS_IOS && /CriOS/.test(ua)) first = 'Tap ' + share + ' <b>Share</b> at the top right';
+    else if (HS_IOS && /FxiOS|EdgiOS/.test(ua)) first = 'Tap the menu, then ' + share + ' <b>Share</b>';
+    else if (HS_IOS) first = 'Tap ' + share + ' <b>Share</b> at the bottom of the screen';
+    else first = 'Tap the <b>⋮</b> menu at the top right';
+    steps.innerHTML = '1. ' + first + '<br>2. Tap <b>Add to Home Screen</b>' + (HS_IOS ? '' : ' (or <b>Install app</b>)');
+    steps.hidden = false; $('hs-add').hidden = true; $('hs-done').hidden = false; $('hs-never').hidden = false;
+  }
+  c.hidden = false;
+}
+window.addEventListener('beforeinstallprompt', function (e) {
+  e.preventDefault(); HS_PROMPT = e;
+  if (CUR === 'ready') hsShow();
+});
+window.addEventListener('appinstalled', function () { hsSet('added'); HS_PROMPT = null; $('hs-card').hidden = true; });
+$('hs-add').onclick = function () {
+  var p = HS_PROMPT; if (!p) { hsShow(); return; }
+  HS_PROMPT = null;
+  p.prompt();
+  (p.userChoice || Promise.resolve({})).then(function (r) {
+    if (r && r.outcome === 'accepted') { hsSet('added'); $('hs-card').hidden = true; } else hsShow();
+  });
+};
+$('hs-done').onclick = function () { hsSet('added'); $('hs-card').hidden = true; };
+$('hs-never').onclick = function () { hsSet('never'); $('hs-card').hidden = true; };
+$('hs-later').onclick = function () { hsSet('later:' + hsToday()); $('hs-card').hidden = true; };
+if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js').catch(function () {}); } catch (e) {} }
 
 /* Screen stays on */
 function keepAwake() {
