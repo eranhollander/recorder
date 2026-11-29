@@ -77,6 +77,44 @@ input.code:focus{outline:3px solid #9DB2F0;outline-offset:1px}
 .grow{margin-top:auto}
 .warn{background:#FBE3E0;color:#6E1F18;border-radius:14px;padding:14px 16px;font-size:14px;line-height:1.45}
 .spacer{flex:1}
+/* Board photos (Nov 28) */
+.dot.done{color:#8FA8F0}.dot.done:before{background:#8FA8F0}
+.snapbtn{flex-direction:row!important;gap:12px!important;min-height:60px!important}
+.snapbtn .col{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left}
+.snapbtn .col b{font-size:17px;font-weight:800}
+.snapbtn .col small{font-size:13px;font-weight:500;color:#3F4650}
+.btn.light.row2{flex-direction:row;gap:12px}
+#s-cam{padding:0;max-width:none;gap:0;background:#000;height:100%;min-height:0}
+.cam-top{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:max(14px,env(safe-area-inset-top)) 18px 10px;background:var(--dark);min-height:52px}
+.meter.mini{height:20px;gap:3px}.meter.mini i{width:3px}
+.cam-view{position:relative;flex:1;overflow:hidden;background:#000;min-height:200px}
+.cam-view video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.guide{position:absolute;left:6%;right:6%;top:12%;bottom:26%;pointer-events:none}
+.guide i{position:absolute;width:28px;height:28px;border:4px solid #fff}
+.guide i:nth-child(1){left:0;top:0;border-right:0;border-bottom:0;border-radius:6px 0 0 0}
+.guide i:nth-child(2){right:0;top:0;border-left:0;border-bottom:0;border-radius:0 6px 0 0}
+.guide i:nth-child(3){left:0;bottom:0;border-right:0;border-top:0;border-radius:0 0 0 6px}
+.guide i:nth-child(4){right:0;bottom:0;border-left:0;border-top:0;border-radius:0 0 6px 0}
+.cam-hint{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:rgba(18,20,19,.88);color:var(--dink);font-size:14px;font-weight:600;padding:8px 14px;border-radius:999px;width:max-content;max-width:92%;text-align:center}
+.cam-msg{position:absolute;left:16px;right:16px;top:40%;background:var(--dark2);color:var(--dink);border-radius:14px;padding:14px 16px;font-size:15px;line-height:1.45;text-align:center}
+.cam-bar{display:flex;align-items:center;justify-content:space-between;padding:18px 28px max(26px,env(safe-area-inset-bottom));background:var(--dark)}
+.cam-x{width:52px;height:52px;border-radius:50%;background:#2A2E2C;border:none;display:flex;align-items:center;justify-content:center;color:var(--dink)}
+.shutter{width:84px;height:84px;border-radius:50%;border:5px solid var(--dink);background:none;display:flex;align-items:center;justify-content:center;padding:0}
+.shutter span{width:64px;height:64px;border-radius:50%;background:var(--dink);transition:transform .1s}
+.shutter:active span{transform:scale(.88)}
+.shutter:disabled{opacity:.4}
+.cam-count{width:52px;text-align:center;font-size:12px;color:var(--dmute);display:flex;flex-direction:column;align-items:center}
+.cam-count b{font-size:18px;color:var(--dink)}
+.flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .3s}
+.snap-img{width:100%;max-height:46vh;object-fit:contain;border-radius:12px;background:#000;display:block}
+.bar.dk{background:#2A2E2C;height:6px}.bar.dk>div{background:#8FA8F0;transition:none}
+.thumbs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.thumb{background:var(--dark2);border-radius:14px;padding:8px;display:flex;flex-direction:column;gap:6px}
+.thumb img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;background:#000;display:block}
+.thumb .tl span:first-child{white-space:nowrap}
+.thumb .tl{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:13px;font-weight:600}
+.thumb button{background:none;border:none;color:#FFB4AB;font-size:13px;font-weight:600;min-height:32px;padding:0 2px}
+.thumb .sent{color:var(--dmute);font-size:12px;font-weight:500}
 </style>
 </head>
 <body>
@@ -122,6 +160,11 @@ input.code:focus{outline:3px solid #9DB2F0;outline-offset:1px}
     <div class="meter" id="m-ready" aria-hidden="true"></div>
     <div><div style="font-size:15px;font-weight:700" id="mic-title">Checking the mic…</div><div class="small" id="mic-name"></div></div>
   </div>
+  <div class="card row" id="cam-card" hidden style="margin-top:-6px">
+    <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" id="cam-ico" style="flex-shrink:0;color:var(--teal)"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+    <div style="flex:1"><div style="font-size:15px;font-weight:700" id="cam-title">Checking the camera…</div><div class="small" id="cam-sub"></div></div>
+    <button class="btn ghost" id="b-cam-on" hidden style="width:auto;min-height:44px;padding:6px 14px;font-size:15px">Turn on</button>
+  </div>
   <div style="display:flex;flex-direction:column;gap:8px">
     <div class="label">BEFORE YOU START</div>
     <div class="check">✓&nbsp; Phone on Do Not Disturb</div>
@@ -148,8 +191,80 @@ input.code:focus{outline:3px solid #9DB2F0;outline-offset:1px}
     <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F5C36B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
     <div style="font-size:15px;font-weight:600;color:#F5C36B;line-height:1.4" id="r-warn-text">No internet right now. Your recording is safe on this phone and will send when you're back online.</div>
   </div>
+  <button class="btn light snapbtn" id="b-snap" hidden>
+    <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#121413" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+    <span class="col"><b>Snap the board</b><small id="snap-sub">Recording keeps going</small></span>
+  </button>
+  <div class="card row" id="r-camnote" hidden style="background:none;border:1px dashed #4A4E4B">
+    <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#B9B6AE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+    <div style="font-size:14px;color:#D4D1C9;line-height:1.4">Board photos: we'll ask when you tap Stop, so the recording isn't cut.</div>
+  </div>
   <div class="small center" style="line-height:1.5">Leave this screen open on your desk.<br>It won't go to sleep.</div>
   <button class="stop" id="b-stop">Stop</button>
+</section>
+
+<!-- Snap the board: live camera over the recording (the mic keeps going) -->
+<section class="screen" id="s-cam">
+  <div class="cam-top"><span class="dot recd" id="cam-dot">Recording</span><div class="meter mini" id="m-cam" aria-hidden="true"></div><span class="small" id="cam-class"></span></div>
+  <div class="cam-view">
+    <video id="cam-video" playsinline muted autoplay></video>
+    <div class="guide" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <div class="cam-hint">Fit the board in the box · board only, no students</div>
+    <div class="cam-msg" id="cam-msg" role="alert" hidden></div>
+    <div class="flash" id="cam-flash"></div>
+  </div>
+  <div class="cam-bar">
+    <button class="cam-x" id="b-cam-x" aria-label="Close camera"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <button class="shutter" id="b-shutter" aria-label="Take photo" disabled><span></span></button>
+    <div class="cam-count"><b id="cam-n">0</b><span id="cam-nl">photos</span></div>
+  </div>
+</section>
+
+<!-- Photo saved -->
+<section class="screen" id="s-snap">
+  <div class="top"><span class="dot recd" id="sn-dot">Recording</span><span class="small" id="sn-class"></span></div>
+  <div style="margin-top:12px;display:flex;flex-direction:column;gap:6px">
+    <div style="display:flex;align-items:center;gap:8px;font-size:22px;font-weight:800"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#8FA8F0" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 12l3 3 5-6"/></svg>Board saved</div>
+    <div class="small" id="sn-when"></div>
+  </div>
+  <img id="sn-img" class="snap-img" alt="The photo you just took">
+  <div id="sn-auto" style="display:flex;flex-direction:column;gap:8px">
+    <div class="small" id="sn-auto-t"></div>
+    <div class="bar dk" aria-hidden="true"><div id="sn-bar" style="width:0%"></div></div>
+  </div>
+  <div class="grow" style="display:flex;gap:12px">
+    <button class="btn ghost" id="b-retake">Retake</button>
+    <button class="btn light" id="b-keepph" style="min-height:56px"><span style="font-weight:800;font-size:17px">Keep</span></button>
+  </div>
+  <div class="small center" id="sn-foot"></div>
+</section>
+
+<!-- End of class: anything on the board? -->
+<section class="screen" id="s-board">
+  <div class="top"><span class="dot done" id="bd-dot">Recording stopped</span><span class="small" id="bd-class"></span></div>
+  <div style="margin-top:90px;display:flex;flex-direction:column;gap:12px">
+    <h1 style="font-size:34px">Anything on the board?</h1>
+    <p>Snap it before it's erased. The lesson will use it together with what you said.</p>
+    <div class="small" id="bd-count" hidden></div>
+  </div>
+  <div class="grow" style="display:flex;flex-direction:column;gap:12px">
+    <button class="btn light row2" id="b-bd-snap"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#121413" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span style="font-weight:800;font-size:18px">Snap the board</span></button>
+    <button class="btn ghost sub" id="b-bd-send"><span style="font-weight:700;font-size:17px">No, send it</span><small>Send the class to Teacher's Helper</small></button>
+  </div>
+</section>
+
+<!-- End of class: the photos -->
+<section class="screen" id="s-photos">
+  <div class="top"><span class="dot done" id="ph-dot">Recording stopped</span><span class="small" id="ph-class"></span></div>
+  <div style="margin-top:20px;display:flex;flex-direction:column;gap:8px">
+    <h1 id="ph-title">Board photos</h1>
+    <p>They go with this class. Remove any you don't want.</p>
+  </div>
+  <div class="thumbs" id="ph-list"></div>
+  <div class="grow" style="display:flex;flex-direction:column;gap:12px">
+    <button class="btn light" id="b-ph-send"><span style="font-weight:800;font-size:18px">Done, send it</span><small id="ph-send-sub"></small></button>
+    <button class="btn link" id="b-ph-more">Snap another board</button>
+  </div>
 </section>
 
 <!-- Tapped Stop -->
@@ -275,9 +390,11 @@ function timeOf(d) { return new Date(d).toLocaleTimeString([], { hour: 'numeric'
 function mins(ms) { var m = Math.max(1, Math.round(ms / 60000)); return m + ' min'; }
 function show(id) {
   document.querySelectorAll('.screen').forEach(function (s) { s.classList.toggle('on', s.id === 's-' + id); });
-  document.body.classList.toggle('dark', ['rec', 'confirm', 'paused', 'delete'].indexOf(id) >= 0);
+  if (id !== 'cam' && CUR === 'cam') leaveCam();
+  document.body.classList.toggle('dark', ['rec', 'confirm', 'paused', 'delete', 'cam', 'snap', 'board', 'photos'].indexOf(id) >= 0);
   document.querySelector('meta[name=theme-color]').content = document.body.classList.contains('dark') ? '#121413' : '#F5F6F8';
   CUR = id;
+  if (id === 'rec' && $('m-rec')) { meterInto('m-rec'); snapLine(); }
   window.scrollTo(0, 0);
 }
 var CUR = '';
@@ -296,12 +413,13 @@ var DB = null;
 function db() {
   if (DB) return Promise.resolve(DB);
   return new Promise(function (res, rej) {
-    var q = indexedDB.open('th-recorder', 1);
+    var q = indexedDB.open('th-recorder', 2);
     q.onupgradeneeded = function () {
       var d = q.result;
-      d.createObjectStore('sessions', { keyPath: 'recId' });
-      var p = d.createObjectStore('parts', { keyPath: 'key' });
-      p.createIndex('recId', 'recId');
+      if (!d.objectStoreNames.contains('sessions')) d.createObjectStore('sessions', { keyPath: 'recId' });
+      if (!d.objectStoreNames.contains('parts')) d.createObjectStore('parts', { keyPath: 'key' }).createIndex('recId', 'recId');
+      // Board photos (Nov 28): kept on the phone until sent, like the audio parts.
+      if (!d.objectStoreNames.contains('photos')) d.createObjectStore('photos', { keyPath: 'key' }).createIndex('recId', 'recId');
     };
     q.onsuccess = function () { DB = q.result; res(DB); };
     q.onerror = function () { rej(q.error); };
@@ -325,6 +443,9 @@ var delSession = function (id) { return tx('sessions', 'readwrite', function (st
 var putPart = function (p) { return tx('parts', 'readwrite', function (st) { return st.put(p); }); };
 var delPart = function (k) { return tx('parts', 'readwrite', function (st) { return st.delete(k); }); };
 var allPartsOf = function (id) { return tx('parts', 'readonly', function (st) { return st.index('recId').getAll(id); }); };
+var putPhoto = function (p) { return tx('photos', 'readwrite', function (st) { return st.put(p); }); };
+var delPhoto = function (k) { return tx('photos', 'readwrite', function (st) { return st.delete(k); }); };
+var photosOf = function (id) { return tx('photos', 'readonly', function (st) { return st.index('recId').getAll(id); }).then(function (l) { return l || []; }); };
 var partsOf = function (id) { return allPartsOf(id).then(function (l) { return (l || []).filter(function (p) { return !p.draft; }); }); };
 
 /* ===== State ===== */
@@ -414,7 +535,7 @@ function toReady(note) {
   battery();
   show('ready');
   micPermission().then(function (state) {
-    if (state === 'granted') return openMic().then(function () { meterInto('m-ready'); }).catch(micFailed);
+    if (state === 'granted') return openMic().then(function () { meterInto('m-ready'); camSetup(); }).catch(micFailed);
     show('mic');
   });
 }
@@ -448,7 +569,7 @@ function micPermission() {
 }
 $('b-mic').onclick = function () {
   $('mic-err').textContent = '';
-  openMic().then(function () { show('ready'); meterInto('m-ready'); }).catch(function (e) {
+  openMic().then(function () { show('ready'); meterInto('m-ready'); camSetup(); }).catch(function (e) {
     $('mic-err').textContent = e && e.name === 'NotAllowedError'
       ? 'The mic is blocked. Tap the icon left of the web address, choose Permissions, and allow the microphone.'
       : "Couldn't open the mic. Check it's plugged in and try again.";
@@ -468,7 +589,7 @@ function openMic() {
       var tr = s.getAudioTracks()[0];
       $('mic-title').textContent = 'Mic check: speak to test';
       $('mic-name').textContent = 'Using: ' + (tr.label || 'phone mic');
-      tr.onended = function () { if (S && !S.paused && CUR !== 'paused') autoPause('The mic stopped (another app may be using it).'); };
+      tr.onended = function () { if (CUR === 'cam' && CAM_CTX === 'class') { camBrokeMic(); return; } if (S && !S.paused && CUR !== 'paused') autoPause('The mic stopped (another app may be using it).'); };
       tr.onmute = function () { if (S && !S.paused) { MIC_BUSY = true; savedLine(); } };
       tr.onunmute = function () { MIC_BUSY = false; if (S && !S.paused) savedLine(); };
       startLevel(s);
@@ -493,6 +614,7 @@ function startLevel(s) {
     if (!analyser) return;
     analyser.getByteTimeDomainData(buf);
     var sum = 0; for (var i = 0; i < buf.length; i++) { var v = (buf[i] - 128) / 128; sum += v * v; }
+    if (sum > 0) LAST_SIGNAL = Date.now();
     // Loudness in decibels: silence ~0, a normal speaking voice about half, a raised voice near the top.
     var db = 20 * Math.log10(Math.sqrt(sum / buf.length) + 1e-6);
     var lvl = Math.max(0, Math.min(1, (db + 60) / 60));
@@ -501,7 +623,7 @@ function startLevel(s) {
     drawMeter();
   }, 100);
 }
-var LEVELS = [], METER = null;
+var LEVELS = [], METER = null, LAST_SIGNAL = 0;
 function stopLevel() { clearInterval(levelTimer); if (ac) { try { ac.close(); } catch (e) {} } ac = null; analyser = null; }
 function meterInto(id) {
   METER = $(id);
@@ -509,7 +631,7 @@ function meterInto(id) {
 }
 function drawMeter() {
   if (!METER) return;
-  var max = METER.id === 'm-rec' ? 72 : 28;
+  var max = METER.id === 'm-rec' ? 72 : (METER.id === 'm-cam' ? 20 : 28);
   for (var i = 0; i < BARS; i++) {
     var v = LEVELS[i] || 0;
     METER.children[i].style.height = Math.max(4, Math.round(v * max)) + 'px';
@@ -528,13 +650,13 @@ $('b-start').onclick = function () {
   if (!window.MediaRecorder) { $('ready-err').textContent = "This browser can't record. Please use Chrome."; return; }
   var c = ME.classes.filter(function (x) { return x.id === SEL; })[0];
   LS.set('class', SEL);
-  openMic().then(function () {
+  (CAM_CHECK || Promise.resolve()).then(openMic).then(function () {
     var now = new Date();
     S = {
       recId: 'rec-' + now.toISOString().slice(0, 10).replace(/-/g, '') + '-' + Math.random().toString(36).slice(2, 10),
       classId: c.id, className: c.name,
       startedAt: now.toISOString(), recordedMs: 0, nextSeq: 0, parts: 0, startSent: false,
-      finished: false, finishSent: false, paused: false, lastSavedAt: 0, mime: pickMime()
+      finished: false, finishSent: false, paused: false, lastSavedAt: 0, mime: pickMime(), photoN: 0, thumbs: []
     };
     return putSession(S).then(beginRecording);
   }).catch(function (e) {
@@ -545,7 +667,8 @@ function beginRecording() {
   S.paused = false; putSession(S);
   $('r-class').textContent = S.className; $('c-class').textContent = S.className;
   $('r-started').textContent = 'Started ' + timeOf(S.startedAt);
-  meterInto('m-rec');
+  $('b-snap').hidden = CAM_MODE !== 'live';
+  $('r-camnote').hidden = CAM_MODE !== 'end';
   show('rec');
   keepAwake();
   newSegment();
@@ -554,6 +677,8 @@ function beginRecording() {
     var ms = S.recordedMs + (rec ? Date.now() - segStart : 0);
     $('r-timer').textContent = clock(ms);
     $('c-still').textContent = 'Still recording · ' + clock(ms);
+    if (CUR === 'cam' && CAM_CTX === 'class') $('cam-dot').textContent = 'Recording ' + clock(ms);
+    if (CUR === 'snap' && SNAP_CTX === 'class') $('sn-dot').textContent = 'Recording ' + clock(ms);
     if (CUR === 'rec') savedLine();
   }, 500);
   segTimer = setInterval(function () { if (rec && !S.paused) newSegment(); }, SEG_MS);
@@ -605,8 +730,11 @@ function stopRecording() {
 $('b-stop').onclick = function () { show('confirm'); };
 $('b-keep').onclick = function () { show('rec'); };
 $('b-pause').onclick = function () { pauseNow('The mic is off. Tap Keep recording to pick up right where you left off.'); };
-$('b-finish').onclick = function () { stopRecording().then(function () { closeMic(); finishFlow(); }); };
-$('b-finish2').onclick = function () { stopRecording().then(function () { closeMic(); finishFlow(); }); };
+$('b-finish').onclick = endClass;
+$('b-finish2').onclick = endClass;
+function endClass() {
+  stopRecording().then(function () { closeMic(); if (CAM_MODE === 'off') finishFlow(); else showBoard(); });
+}
 /* Delete */
 var GONE = {}, DEL_FROM = 'confirm';
 function askDelete(from) {
@@ -631,6 +759,7 @@ $('b-del-yes').onclick = function () {
   S = null;
   putSession(s).then(function () { return allPartsOf(s.recId); })
     .then(function (l) { return Promise.all((l || []).map(function (p) { return delPart(p.key); })); })
+    .then(function () { return photosOf(s.recId); }).then(function (l) { return Promise.all(l.map(function (p) { return delPhoto(p.key); })); })
     .catch(function () {})
     .then(function () { upload(); toReady('Recording deleted'); });
 };
@@ -680,6 +809,273 @@ document.addEventListener('visibilitychange', function () {
 });
 window.addEventListener('beforeunload', function (e) { if (S && rec && !S.paused) { e.preventDefault(); e.returnValue = ''; } });
 
+/* ===== Board photos (Eran, Nov 28) =====
+ * The camera lives inside this page, so the mic keeps recording while she snaps the board.
+ * Ready runs a camera + mic check: if opening the camera stops the mic on this phone (seen on some
+ * iPhones), photos move to the end of class only. Modes: live (snap during class), end (only after
+ * Stop), ask (camera not allowed yet), off (blocked or no camera). Photos are saved on the phone and
+ * sent after the audio, stamped with the recording time. */
+var CAM_MODE = 'ask', CAM_CHECK = null, CAM_CHECKED = false, camStream = null, CAM_CTX = 'class', CAM_WATCH = 0;
+var SNAP_CTX = 'class', SNAP_PH = null, SNAP_URL = '', SNAP_TIMER = 0, PHOTO_SKIP = false;
+var PHOTO_MAX = 1600, THUMB_MAX = 320;
+var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+
+function micLive() {
+  return !!(stream && stream.getAudioTracks().some(function (t) { return t.readyState === 'live' && !t.muted; }));
+}
+function camPermission() {
+  if (!navigator.permissions || !navigator.permissions.query) return Promise.resolve('prompt');
+  return navigator.permissions.query({ name: 'camera' }).then(function (r) { return r.state; }).catch(function () { return 'prompt'; });
+}
+function camSetup() {
+  $('cam-card').hidden = false;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return camShow('off', 'This browser has no camera access');
+  if (LS.get('cam') === 'end') return camShow('end');
+  if (CAM_CHECKED) return camShow(CAM_MODE);
+  camPermission().then(function (st) {
+    if (st === 'denied') return camShow('off');
+    if (st === 'granted') return camCheck();
+    camShow('ask');
+  });
+}
+function camShow(mode, why) {
+  CAM_MODE = mode;
+  var t = $('cam-title'), sub = $('cam-sub'), b = $('b-cam-on'), ico = $('cam-ico');
+  b.hidden = true; ico.style.color = 'var(--teal)';
+  if (mode === 'checking') { t.textContent = 'Checking the camera…'; sub.textContent = 'One second'; }
+  else if (mode === 'live') { t.textContent = 'Camera check: board photos on'; sub.textContent = 'You can snap the board while recording'; }
+  else if (mode === 'end') { t.textContent = 'Board photos: at the end of class'; sub.textContent = "This phone can't use the camera while recording"; ico.style.color = 'var(--amber)'; }
+  else if (mode === 'ask') { t.textContent = 'Board photos: turn on the camera'; sub.textContent = 'So you can snap the board while recording'; b.hidden = false; b.textContent = 'Turn on'; }
+  else { t.textContent = 'Board photos are off'; sub.textContent = why || 'Allow the camera for this site in Chrome to snap the board'; ico.style.color = 'var(--mute)'; b.hidden = false; b.textContent = 'Try again'; }
+}
+$('b-cam-on').onclick = function () { camCheck(); };
+
+// Opens the camera for a moment and checks the mic still works while it's on, and after it's off.
+function camCheck() {
+  if (CAM_CHECK) return CAM_CHECK;
+  camShow('checking');
+  var watchMic = micLive() && Date.now() - LAST_SIGNAL < 1500;
+  CAM_CHECK = openCam().then(function () {
+    return wait(1500).then(function () {
+      var ok = micLive() && (!watchMic || Date.now() - LAST_SIGNAL < 1000);
+      closeCam();
+      return wait(400).then(function () {
+        ok = ok && (!stream || micLive());
+        CAM_CHECKED = true;
+        camShow(ok ? 'live' : 'end');
+        if (!ok && !S) { closeMic(); return openMic().then(function () { meterInto('m-ready'); }).catch(micFailed); }
+      });
+    });
+  }).catch(function (e) {
+    closeCam();
+    if (e && (e.name === 'NotAllowedError' || e.name === 'SecurityError')) camShow('off');
+    else if (e && (e.name === 'NotFoundError' || e.name === 'OverconstrainedError')) camShow('off', 'No camera found on this device');
+    else camShow('off', "Couldn't open the camera. Try again.");
+  }).then(function () { CAM_CHECK = null; });
+  return CAM_CHECK;
+}
+function openCam() {
+  closeCam();
+  return navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } } })
+    .then(function (s) { camStream = s; return s; });
+}
+function closeCam() {
+  if (camStream) camStream.getTracks().forEach(function (t) { t.stop(); });
+  camStream = null;
+  var v = $('cam-video'); if (v) { v.onloadedmetadata = null; v.srcObject = null; }
+}
+function leaveCam() { clearInterval(CAM_WATCH); closeCam(); }
+
+// The camera stopped the mic mid-class: never offer it during class on this phone again.
+function camBrokeMic() {
+  clearInterval(CAM_WATCH);
+  LS.set('cam', 'end'); CAM_MODE = 'end'; CAM_CHECKED = true;
+  closeCam();
+  autoPause('Opening the camera stopped the mic on this phone. Tap Keep recording. From now on, board photos are taken at the end of class.');
+}
+
+function photoCount() { return ((S && S.thumbs) || []).length; }
+function snapLine() {
+  if (!S) return;
+  var n = photoCount();
+  $('snap-sub').textContent = n ? n + ' photo' + (n === 1 ? '' : 's') + ' so far · recording keeps going' : 'Recording keeps going';
+}
+
+$('b-snap').onclick = function () { openCamera('class'); };
+function openCamera(ctx) {
+  CAM_CTX = ctx;
+  $('cam-msg').hidden = true;
+  $('b-shutter').disabled = true;
+  $('cam-class').textContent = S.className;
+  var n = photoCount(); $('cam-n').textContent = n; $('cam-nl').textContent = n === 1 ? 'photo' : 'photos';
+  var dot = $('cam-dot');
+  dot.className = ctx === 'class' ? 'dot recd' : 'dot done';
+  dot.textContent = ctx === 'class' ? 'Recording ' + $('r-timer').textContent : 'Recording stopped';
+  $('m-cam').hidden = ctx !== 'class';
+  show('cam');
+  if (ctx === 'class') meterInto('m-cam');
+  openCam().then(function (s) {
+    if (CUR !== 'cam') { closeCam(); return; }
+    var v = $('cam-video');
+    v.srcObject = s;
+    var ready = function () { if (v.videoWidth) $('b-shutter').disabled = false; };
+    v.onloadedmetadata = ready;
+    var pl = v.play(); if (pl && pl.catch) pl.catch(function () {});
+    setTimeout(ready, 600);
+    clearInterval(CAM_WATCH);
+    if (ctx === 'class') CAM_WATCH = setInterval(function () { if (CUR === 'cam' && rec && !micLive()) camBrokeMic(); }, 700);
+  }).catch(function (e) {
+    $('cam-msg').hidden = false;
+    $('cam-msg').textContent = e && e.name === 'NotAllowedError'
+      ? 'The camera is blocked. Allow it for this site in Chrome, then try again.'
+      : "Couldn't open the camera. Close this and try again.";
+  });
+}
+$('b-cam-x').onclick = function () { backFromCam(); };
+function backFromCam() {
+  if (CAM_CTX === 'class') { show('rec'); return; }
+  if ((S.thumbs || []).some(function (t) { return t.kind === 'end'; })) showPhotos(); else showBoard();
+}
+
+$('b-shutter').onclick = function () {
+  var v = $('cam-video');
+  if (!v.videoWidth || !S) return;
+  var btn = $('b-shutter'); btn.disabled = true;
+  var atMs = CAM_CTX === 'class' ? S.recordedMs + (rec ? Date.now() - segStart : 0) : S.recordedMs;
+  var full = frame(v, PHOTO_MAX), small = frame(v, THUMB_MAX);
+  var f = $('cam-flash'); f.style.transition = 'none'; f.style.opacity = '0.8';
+  setTimeout(function () { f.style.transition = ''; f.style.opacity = '0'; }, 30);
+  full.toBlob(function (blob) {
+    if (!blob) { btn.disabled = false; return; }
+    var n = S.photoN || 0;
+    var ph = { key: S.recId + ':photo:' + n, recId: S.recId, n: n, atMs: Math.round(atMs), kind: CAM_CTX, takenAt: new Date().toISOString(), kept: false, blob: blob };
+    var thumb = { n: n, atMs: ph.atMs, kind: CAM_CTX, sent: false, src: small.toDataURL('image/jpeg', 0.7) };
+    S.photoN = n + 1;
+    S.thumbs = (S.thumbs || []).concat([thumb]);
+    putPhoto(ph).then(function () { return mergeSession(S.recId, { photoN: S.photoN, thumbs: S.thumbs }); })
+      .then(function () { showSnap(ph); })
+      .catch(function () { btn.disabled = false; $('cam-msg').hidden = false; $('cam-msg').textContent = "Couldn't save the photo on this phone. Try again."; });
+  }, 'image/jpeg', 0.82);
+};
+function frame(v, max) {
+  var w = v.videoWidth, h = v.videoHeight, k = Math.min(1, max / Math.max(w, h));
+  var c = document.createElement('canvas');
+  c.width = Math.round(w * k); c.height = Math.round(h * k);
+  c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+  return c;
+}
+
+function showSnap(ph) {
+  SNAP_CTX = CAM_CTX; SNAP_PH = ph;
+  if (SNAP_URL) URL.revokeObjectURL(SNAP_URL);
+  SNAP_URL = URL.createObjectURL(ph.blob);
+  $('sn-img').src = SNAP_URL;
+  $('sn-class').textContent = S.className;
+  var dot = $('sn-dot');
+  dot.className = SNAP_CTX === 'class' ? 'dot recd' : 'dot done';
+  dot.textContent = SNAP_CTX === 'class' ? 'Recording ' + $('r-timer').textContent : 'Recording stopped';
+  $('sn-when').textContent = SNAP_CTX === 'class' ? 'Stamped “Board at ' + clock(ph.atMs) + '”' : 'Stamped “End of class”';
+  $('sn-foot').textContent = SNAP_CTX === 'class' ? 'Doing nothing keeps the photo. The mic never stopped.' : 'Doing nothing keeps the photo.';
+  show('snap');
+  var total = 3000, t0 = Date.now(), bar = $('sn-bar');
+  clearInterval(SNAP_TIMER);
+  var step = function () {
+    var left = Math.max(0, total - (Date.now() - t0));
+    bar.style.width = Math.round((1 - left / total) * 100) + '%';
+    $('sn-auto-t').textContent = (SNAP_CTX === 'class' ? 'Back to recording in ' : 'Keeping it in ') + Math.ceil(left / 1000) + '…';
+    if (!left) keepPhoto();
+  };
+  step();
+  SNAP_TIMER = setInterval(step, 100);
+}
+function keepPhoto() {
+  clearInterval(SNAP_TIMER);
+  if (CUR !== 'snap' || !SNAP_PH) return;
+  var ph = SNAP_PH; SNAP_PH = null;
+  ph.kept = true;
+  putPhoto(ph).catch(function () {});
+  if (SNAP_CTX === 'class') show('rec'); else showPhotos();
+}
+$('b-keepph').onclick = keepPhoto;
+$('b-retake').onclick = function () {
+  clearInterval(SNAP_TIMER);
+  var ph = SNAP_PH; SNAP_PH = null;
+  if (ph) dropPhoto(ph.n);
+  openCamera(SNAP_CTX);
+};
+function dropPhoto(n) {
+  S.thumbs = (S.thumbs || []).filter(function (t) { return t.n !== n; });
+  return delPhoto(S.recId + ':photo:' + n).then(function () { return mergeSession(S.recId, { thumbs: S.thumbs }); });
+}
+
+/* End of class */
+function showBoard() {
+  $('bd-class').textContent = S.className;
+  $('bd-dot').textContent = 'Recording stopped · ' + clock(S.recordedMs);
+  var n = photoCount();
+  $('bd-count').hidden = !n;
+  $('bd-count').textContent = n + ' board photo' + (n === 1 ? '' : 's') + ' already taken in class';
+  show('board');
+}
+$('b-bd-snap').onclick = function () { openCamera('end'); };
+$('b-bd-send').onclick = function () { finishFlow(); };
+function showPhotos() {
+  var list = S.thumbs || [], n = list.length;
+  $('ph-class').textContent = S.className;
+  $('ph-dot').textContent = 'Recording stopped · ' + clock(S.recordedMs);
+  $('ph-title').textContent = n + ' board photo' + (n === 1 ? '' : 's');
+  $('ph-send-sub').textContent = n ? 'Class + ' + n + ' board photo' + (n === 1 ? '' : 's') + " to Teacher's Helper" : "Send the class to Teacher's Helper";
+  var box = $('ph-list'); box.innerHTML = '';
+  list.slice().sort(function (a, b) { return a.atMs - b.atMs; }).forEach(function (t) {
+    var d = document.createElement('div'); d.className = 'thumb';
+    var img = document.createElement('img'); img.src = t.src; img.alt = 'Board photo';
+    var row = document.createElement('div'); row.className = 'tl';
+    var lab = document.createElement('span'); lab.textContent = t.kind === 'end' ? 'End of class' : 'At ' + clock(t.atMs);
+    row.appendChild(lab);
+    if (t.sent) { var s = document.createElement('span'); s.className = 'sent'; s.textContent = 'Sent'; row.appendChild(s); }
+    else {
+      var b = document.createElement('button'); b.textContent = 'Remove'; b.setAttribute('aria-label', 'Remove ' + lab.textContent);
+      b.onclick = function () { dropPhoto(t.n).then(showPhotos); };
+      row.appendChild(b);
+    }
+    d.appendChild(img); d.appendChild(row); box.appendChild(d);
+  });
+  show('photos');
+}
+$('b-ph-send').onclick = function () { finishFlow(); };
+$('b-ph-more').onclick = function () { openCamera('end'); };
+
+// Photos stay on the phone until the class is sent, so she can still remove any of them at the end.
+// Older servers answer BAD_ACTION: the photos stay on the phone and the class is still sent.
+function sendPhotos(s, token) {
+  if (!s.finished) return Promise.resolve();
+  return photosOf(s.recId).then(function (list) {
+    list.sort(function (a, b) { return a.n - b.n; });
+    return list.reduce(function (pr, ph) {
+      return pr.then(function () {
+        if (PHOTO_SKIP) return;
+        return toBase64(ph.blob).then(function (b64) {
+          return api({ action: 'photo', token: token, recId: s.recId, n: ph.n, atMs: ph.atMs, kind: ph.kind, takenAt: ph.takenAt, data: b64 });
+        }).then(function () { return sentPhoto(s.recId, ph); }, function (e) {
+          if (e.code === 'BAD_ACTION') { PHOTO_SKIP = true; return; }
+          if (e.code === 'BAD_DATA' || e.code === 'BAD_SEQ') return sentPhoto(s.recId, ph); // can never be sent: drop it
+          throw e;
+        });
+      });
+    }, Promise.resolve());
+  });
+}
+function sentPhoto(id, ph) {
+  return delPhoto(ph.key).then(function () {
+    return tx('sessions', 'readonly', function (st) { return st.get(id); });
+  }).then(function (cur) {
+    var src = S && S.recId === id ? S : cur;
+    if (!src) return;
+    var thumbs = (src.thumbs || []).map(function (t) { return t.n === ph.n ? Object.assign({}, t, { sent: true }) : t; });
+    return mergeSession(id, { thumbs: thumbs });
+  });
+}
+
 /* ===== Upload queue ===== */
 var running = null, again = false, retryTimer = 0, failCount = 0;
 // One upload loop at a time. Anything that asks while it runs makes it go around once more.
@@ -709,7 +1105,7 @@ function upload() {
 function sendSession(s) {
   var token = ME && ME.token; if (!token) return Promise.resolve();
   if (s.deleted) {
-    var gone = function () { return allPartsOf(s.recId).then(function (l) { return Promise.all((l || []).map(function (p) { return delPart(p.key); })); }).then(function () { return delSession(s.recId); }); };
+    var gone = function () { return allPartsOf(s.recId).then(function (l) { return Promise.all((l || []).map(function (p) { return delPart(p.key); })); }).then(function () { return photosOf(s.recId); }).then(function (l) { return Promise.all(l.map(function (p) { return delPhoto(p.key); })); }).then(function () { return delSession(s.recId); }); };
     if (!s.startSent) return gone();
     // If the server answers but refuses (e.g. an older server), try again on the next send without showing a warning.
     return api({ action: 'cancel', token: token, recId: s.recId }).then(gone, function (e) { if (!e.code) throw e; });
@@ -729,10 +1125,13 @@ function sendSession(s) {
       });
     }, Promise.resolve());
   }).then(function () {
+    return sendPhotos(s, token);
+  }).then(function () {
     if (!s.finished || s.finishSent) return;
-    return partsOf(s.recId).then(function (left) {
-      if (left.length) return;
-      return api({ action: 'finish', token: token, recId: s.recId, parts: s.parts, totalMs: s.recordedMs, endedAt: s.endedAt }).then(function (j) {
+    return Promise.all([partsOf(s.recId), photosOf(s.recId)]).then(function (lr) {
+      if (lr[0].length || (lr[1].length && !PHOTO_SKIP)) return;
+      var cur = S && S.recId === s.recId ? S : s;
+      return api({ action: 'finish', token: token, recId: s.recId, parts: s.parts, photos: (cur.thumbs || []).length, totalMs: s.recordedMs, endedAt: s.endedAt }).then(function (j) {
         return mergeSession(s.recId, { finishSent: true, readyBy: j.readyBy || null });
       });
     });
@@ -767,8 +1166,9 @@ function finishFlow(fromUpload) {
     var cur = (list || []).filter(function (x) { return x.recId === S.recId; })[0] || S;
     S = cur;
     if (cur.finishSent) return showDone(cur);
-    return partsOf(cur.recId).then(function (left) {
-      var total = Math.max(1, cur.parts || 1), sent = Math.max(0, total - left.length);
+    return Promise.all([partsOf(cur.recId), photosOf(cur.recId)]).then(function (lr) {
+      var left = lr[0].concat(lr[1]);
+      var total = Math.max(1, (cur.parts || 1) + (cur.thumbs || []).length), sent = Math.max(0, total - left.length);
       var pct = Math.round(sent / total * 100);
       if (!navigator.onLine || (fromUpload && failCount > 0)) {
         $('o-class').textContent = cur.className; $('o-min').textContent = mins(cur.recordedMs);
@@ -794,7 +1194,8 @@ function readyByText(end) {
 }
 function showDone(s) {
   $('d-class').textContent = s.className;
-  $('d-min').textContent = mins(s.recordedMs);
+  var np = (s.thumbs || []).length;
+  $('d-min').textContent = mins(s.recordedMs) + (np ? ' · ' + np + ' board photo' + (np === 1 ? '' : 's') : '');
   $('d-when').textContent = 'Today, ' + timeOf(s.startedAt) + '–' + timeOf(s.endedAt || Date.now());
   $('d-ready').innerHTML = '';
   var when = readyByText(new Date(s.endedAt || Date.now()));
