@@ -40,6 +40,12 @@ p{margin:0;font-size:16px;line-height:1.5;color:var(--mute)}
 label.lab{font-size:15px;font-weight:600}
 input.code{height:56px;border-radius:14px;border:1.5px solid #D5D9DF;background:#fff;padding:0 16px;font:600 20px Inter,system-ui,sans-serif;letter-spacing:.06em;color:var(--ink);width:100%;text-transform:uppercase}
 input.code:focus{outline:3px solid #9DB2F0;outline-offset:1px}
+.exit{display:inline-flex;align-items:center;gap:6px;color:var(--teal);font-weight:600;font-size:15px;text-decoration:none;min-height:44px;padding-right:12px}
+.dark .exit{color:#8FA8F0}
+.btn.del{background:none;color:#B3261E;min-height:48px;font-weight:600;font-size:16px;border-top:1px solid var(--line);border-radius:0;margin-top:6px}
+.dark .btn.del{color:#FFB4AB;border-top-color:#2E3230}
+.btn.danger{background:#B3261E}
+.done-note{background:#E7F4EC;color:#1E6B3A;border-radius:12px;padding:12px 14px;font-size:15px;font-weight:600}
 .err{color:#9B2C22;font-size:14px;font-weight:600;min-height:20px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
 .dark .card{background:var(--dark2);border:none}
@@ -77,6 +83,7 @@ input.code:focus{outline:3px solid #9DB2F0;outline-offset:1px}
 
 <!-- Sign in (only if not opened from the teacher app) -->
 <section class="screen" id="s-signin">
+  <a class="exit a-back" href="#"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>Back to my teacher app</a>
   <div class="brand">
     <div class="logo"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg></div>
     <div><div style="font-weight:700;font-size:17px">Teacher's Helper</div><div class="small">Record a class</div></div>
@@ -94,6 +101,7 @@ input.code:focus{outline:3px solid #9DB2F0;outline-offset:1px}
 
 <!-- One-time mic permission -->
 <section class="screen" id="s-mic">
+  <a class="exit a-back" href="#"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>Back to my teacher app</a>
   <div class="label">FIRST RECORDING ONLY</div>
   <h1>Let the app use the mic</h1>
   <p>Chrome will ask once. Tap <b>Allow</b>. If a clip-on mic is plugged in, the app uses it on its own.</p>
@@ -103,10 +111,9 @@ input.code:focus{outline:3px solid #9DB2F0;outline-offset:1px}
 
 <!-- Ready to record -->
 <section class="screen" id="s-ready">
-  <div class="top">
-    <div><div class="small">Ready to record</div><div style="font-size:22px;font-weight:800" id="t-name"></div></div>
-    <a class="small" id="a-back1" href="#" style="color:var(--teal);font-weight:600;padding:10px 0">Teacher app</a>
-  </div>
+  <a class="exit a-back" id="a-back1" href="#"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>Back to my teacher app</a>
+  <div class="done-note" id="ready-note" role="status" hidden>Recording deleted</div>
+  <div><div class="small">Ready to record</div><div style="font-size:22px;font-weight:800" id="t-name"></div></div>
   <div style="display:flex;flex-direction:column;gap:10px">
     <div style="font-size:15px;font-weight:700">Which class?</div>
     <div id="classes" style="display:flex;flex-direction:column;gap:10px"></div>
@@ -156,6 +163,7 @@ input.code:focus{outline:3px solid #9DB2F0;outline-offset:1px}
     <button class="btn light" id="b-finish"><span style="font-weight:800;font-size:18px">Yes, class is over</span><small>Send it to Teacher's Helper</small></button>
     <button class="btn ghost sub" id="b-pause"><span style="font-weight:700;font-size:17px">Pause for now</span><small>Same class, continue later</small></button>
     <button class="btn link" id="b-keep">Keep recording</button>
+    <button class="btn del" id="b-del">Delete this recording</button>
   </div>
 </section>
 
@@ -174,6 +182,20 @@ input.code:focus{outline:3px solid #9DB2F0;outline-offset:1px}
   <div class="grow" style="display:flex;flex-direction:column;gap:12px">
     <button class="btn rec" id="b-resume">Keep recording</button>
     <button class="btn ghost" id="b-finish2">Class is over, finish</button>
+    <button class="btn del" id="b-del2">Delete this recording</button>
+  </div>
+</section>
+
+<!-- Delete? -->
+<section class="screen" id="s-delete">
+  <div class="top"><span class="small" id="x-class"></span></div>
+  <div style="margin-top:80px;display:flex;flex-direction:column;gap:14px">
+    <h1>Delete this recording?</h1>
+    <p id="x-what">It will be erased from this phone and from Teacher's Helper. You can't undo this.</p>
+  </div>
+  <div class="grow" style="display:flex;flex-direction:column;gap:12px;justify-content:flex-end">
+    <button class="btn danger" id="b-del-yes">Delete recording</button>
+    <button class="btn link" id="b-del-no">Keep it</button>
   </div>
 </section>
 
@@ -253,7 +275,7 @@ function timeOf(d) { return new Date(d).toLocaleTimeString([], { hour: 'numeric'
 function mins(ms) { var m = Math.max(1, Math.round(ms / 60000)); return m + ' min'; }
 function show(id) {
   document.querySelectorAll('.screen').forEach(function (s) { s.classList.toggle('on', s.id === 's-' + id); });
-  document.body.classList.toggle('dark', ['rec', 'confirm', 'paused'].indexOf(id) >= 0);
+  document.body.classList.toggle('dark', ['rec', 'confirm', 'paused', 'delete'].indexOf(id) >= 0);
   document.querySelector('meta[name=theme-color]').content = document.body.classList.contains('dark') ? '#121413' : '#F5F6F8';
   CUR = id;
   window.scrollTo(0, 0);
@@ -318,7 +340,7 @@ function boot() {
   if (h.get('back')) LS.set('back', h.get('back'));
   var pass = h.get('pass');
   if (location.hash) history.replaceState(null, '', location.pathname + location.search);
-  $('a-back1').href = backUrl(); $('a-back2').href = backUrl();
+  document.querySelectorAll('.a-back').forEach(function (a) { a.href = backUrl(); }); $('a-back2').href = backUrl();
   var cached = LS.get('me');
   if (cached) { try { ME = JSON.parse(cached); } catch (e) { ME = null; } }
 
@@ -343,8 +365,9 @@ function refreshMe() {
 function resumeOrReady() {
   return getSessions().then(function (list) {
     list = list || [];
-    var open = list.filter(function (s) { return !s.finished; })[0];
-    var unsent = list.filter(function (s) { return s.finished && !s.finishSent; })[0];
+    var open = list.filter(function (s) { return !s.finished && !s.deleted; })[0];
+    var unsent = list.filter(function (s) { return s.finished && !s.finishSent && !s.deleted; })[0];
+    if (list.some(function (s) { return s.deleted; })) upload();
     if (open) { S = open; S.paused = true; return recoverDraft(S).then(function () { showPaused('You left the app while recording. Everything up to ' + clock(S.recordedMs) + ' is saved.'); upload(); }); }
     if (unsent) { S = unsent; finishFlow(); return; }
     toReady();
@@ -381,7 +404,8 @@ $('f-signin').addEventListener('submit', function (ev) {
 });
 
 /* ===== Ready ===== */
-function toReady() {
+function toReady(note) {
+  $('ready-note').hidden = !note; if (note) $('ready-note').textContent = note;
   $('t-name').textContent = ME.teacher.displayName || '';
   var last = LS.get('class');
   var ids = ME.classes.map(function (c) { return c.id; });
@@ -557,9 +581,10 @@ function newSegment() {
 function closeSegment(r, started) {
   return new Promise(function (res) {
     clearInterval(r._draft);
-    var seq = S.nextSeq++, startMs = r._startMs, durMs = Date.now() - started;
+    var seq = S.nextSeq++, startMs = r._startMs, durMs = Date.now() - started, id = S.recId;
     S.recordedMs = startMs + durMs;
     r.onstop = function () {
+      if (GONE[id]) { res(); return; }
       var blob = new Blob(r._chunks, { type: r.mimeType || S.mime || 'audio/webm' });
       S.parts = S.nextSeq;
       var part = { key: S.recId + ':' + seq, recId: S.recId, seq: seq, startMs: startMs, durMs: durMs, mime: blob.type, blob: blob };
@@ -582,6 +607,33 @@ $('b-keep').onclick = function () { show('rec'); };
 $('b-pause').onclick = function () { pauseNow('The mic is off. Tap Keep recording to pick up right where you left off.'); };
 $('b-finish').onclick = function () { stopRecording().then(function () { closeMic(); finishFlow(); }); };
 $('b-finish2').onclick = function () { stopRecording().then(function () { closeMic(); finishFlow(); }); };
+/* Delete */
+var GONE = {}, DEL_FROM = 'confirm';
+function askDelete(from) {
+  DEL_FROM = from;
+  var ms = S.recordedMs + (rec ? Date.now() - segStart : 0);
+  $('x-class').textContent = S.className;
+  var m = Math.round(ms / 60000);
+  $('x-what').textContent = 'The ' + (m < 1 ? 'recording so far' : m + (m === 1 ? ' minute' : ' minutes') + ' so far') + ' will be erased from this phone and from Teacher\'s Helper. You can\'t undo this.';
+  show('delete');
+}
+$('b-del').onclick = function () { askDelete('confirm'); };
+$('b-del2').onclick = function () { askDelete('paused'); };
+$('b-del-no').onclick = function () { show(DEL_FROM); };
+$('b-del-yes').onclick = function () {
+  var s = S; if (!s) return;
+  GONE[s.recId] = true;
+  clearInterval(segTimer); clearInterval(tick);
+  var r = rec; rec = null;
+  if (r) { clearInterval(r._draft); r.ondataavailable = null; r.onerror = null; r.onstop = null; try { r.stop(); } catch (e) {} }
+  releaseAwake(); closeMic();
+  s.deleted = true; s.finished = true; s.paused = false;
+  S = null;
+  putSession(s).then(function () { return allPartsOf(s.recId); })
+    .then(function (l) { return Promise.all((l || []).map(function (p) { return delPart(p.key); })); })
+    .catch(function () {})
+    .then(function () { upload(); toReady('Recording deleted'); });
+};
 $('b-resume').onclick = function () {
   $('paused-err').textContent = '';
   openMic().then(function () { beginRecording(); }).catch(function () { $('paused-err').textContent = "Couldn't open the mic. Try again."; });
@@ -656,6 +708,12 @@ function upload() {
 }
 function sendSession(s) {
   var token = ME && ME.token; if (!token) return Promise.resolve();
+  if (s.deleted) {
+    var gone = function () { return allPartsOf(s.recId).then(function (l) { return Promise.all((l || []).map(function (p) { return delPart(p.key); })); }).then(function () { return delSession(s.recId); }); };
+    if (!s.startSent) return gone();
+    // If the server answers but refuses (e.g. an older server), try again on the next send without showing a warning.
+    return api({ action: 'cancel', token: token, recId: s.recId }).then(gone, function (e) { if (!e.code) throw e; });
+  }
   var step = s.startSent ? Promise.resolve() : api({ action: 'start', token: token, recId: s.recId, classId: s.classId, startedAt: s.startedAt, device: navigator.userAgent }).then(function () {
     s.startSent = true; return mergeSession(s.recId, { startSent: true });
   });
