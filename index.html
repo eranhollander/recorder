@@ -1271,9 +1271,9 @@ function showSnap(ph) {
 function keepPhoto() {
   clearInterval(SNAP_TIMER);
   if (CUR !== 'snap' || !SNAP_PH) return;
-  var ph = SNAP_PH; SNAP_PH = null;
+  var ph = SNAP_PH, ctx = SNAP_CTX; SNAP_PH = null;
   ph.kept = true;
-  putPhoto(ph).catch(function () {});
+  putPhoto(ph).then(function () { if (ctx === 'class') upload(); }).catch(function () {});
   if (SNAP_CTX === 'class') show('rec'); else showPhotos();
 }
 $('b-keepph').onclick = keepPhoto;
@@ -1325,16 +1325,18 @@ function showPhotos() {
 $('b-ph-send').onclick = function () { finishFlow(); };
 $('b-ph-more').onclick = function () { openCamera('end'); };
 
-// Photos stay on the phone until the class is sent, so she can still remove any of them at the end.
+// Board photos taken during class go up as soon as she keeps them (after the Retake/Keep moment), while she
+// keeps teaching (Eran, Nov 30: the end-of-class send took ~35 s, ~27 s of it photos). Photos taken after
+// "class is over" still wait for "Done, send it", so they can be removed from the list until then.
 // Older servers answer BAD_ACTION: the photos stay on the phone and the class is still sent.
 function sendPhotos(s, token) {
-  if (!s.finished) return Promise.resolve();
   return photosOf(s.recId).then(function (list) {
+    if (!s.finished) list = list.filter(function (ph) { return ph.kept && ph.kind === 'class'; });
     list.sort(function (a, b) { return a.n - b.n; });
     return list.reduce(function (pr, ph) {
       return pr.then(function () {
         if (PHOTO_SKIP) return;
-        if (S && S.recId === s.recId) upNow({ kind: 'photo', n: (S.thumbs || []).filter(function (t) { return t.sent; }).length + 1, total: (S.thumbs || []).length || list.length });
+        if (s.finished && S && S.recId === s.recId) upNow({ kind: 'photo', n: (S.thumbs || []).filter(function (t) { return t.sent; }).length + 1, total: (S.thumbs || []).length || list.length });
         return toBase64(ph.blob).then(function (b64) {
           return api({ action: 'photo', token: token, recId: s.recId, n: ph.n, atMs: ph.atMs, kind: ph.kind, takenAt: ph.takenAt, data: b64 });
         }).then(function () { return sentPhoto(s.recId, ph); }, function (e) {
