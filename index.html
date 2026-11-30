@@ -35,6 +35,20 @@ p{margin:0;font-size:16px;line-height:1.5;color:var(--mute)}
 .dark p{color:#D4D1C9}
 .btn{min-height:56px;border-radius:14px;border:none;background:var(--teal);color:#fff;font-weight:700;font-size:17px;display:flex;align-items:center;justify-content:center;gap:10px;padding:8px 16px;text-decoration:none;width:100%}
 .btn:disabled{opacity:.6}
+/* Every tap shows (Eran, Nov 30): press = shrink + darken; a busy button shows a spinner and ignores more taps */
+.btn,.hs-x,.exit{transition:transform .08s ease,filter .08s ease;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.btn:active,.btn.pressed,.hs-x:active,.exit:active{transform:scale(.96);filter:brightness(.85)}
+.btn.busy{pointer-events:none;filter:brightness(.92)}
+.btn.busy:after{content:"";width:20px;height:20px;border-radius:50%;border:3px solid currentColor;border-right-color:transparent;animation:spin .7s linear infinite;flex-shrink:0}
+.btn.light.busy,.btn.sub.busy{flex-direction:row}
+.btn.light.busy small,.btn.sub.busy small{display:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ring{width:132px;height:132px;position:relative;margin:56px auto 0}
+.ring svg{position:absolute;inset:0;transform:rotate(-90deg)}
+.ring .spin{position:absolute;inset:-8px;border-radius:50%;border:4px solid transparent;border-top-color:var(--teal);animation:spin 1.1s linear infinite}
+.ring .pct{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:800}
+.keep{background:#FFF1E6;border:2px solid #E8803A;border-radius:16px;padding:16px;display:flex;gap:12px;align-items:flex-start;color:#7A3410}
+.keep b{display:block;font-size:20px;font-weight:800;line-height:1.25;margin-bottom:4px}
 .btn.ghost{background:transparent;color:var(--ink);border:1.5px solid #D5D9DF;font-weight:600}
 .dark .btn.ghost{color:var(--dink);border-color:#4A4E4B}
 .btn.light{background:var(--dink);color:var(--dark);flex-direction:column;gap:2px;min-height:64px}
@@ -359,18 +373,26 @@ input.code:focus{outline:3px solid #9DB2F0;outline-offset:1px}
   </div>
 </section>
 
-<!-- Sending -->
+<!-- Sending (Eran, Nov 30: show it's working, and make "keep it open" impossible to miss) -->
 <section class="screen" id="s-sending">
   <div class="small" style="text-align:right" id="sd-class"></div>
-  <div class="circle" style="background:var(--teal2);margin-top:120px"><svg aria-hidden="true" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#2952CC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 16.6A5 5 0 0 0 18 7h-1.3A8 8 0 1 0 4 15.3"/><path d="M12 21v-9"/><path d="M8 16l4-4 4 4"/></svg></div>
-  <div class="center" style="display:flex;flex-direction:column;gap:8px">
-    <h1 style="font-size:28px">Sending the last part…</h1>
-    <p>A few seconds. Please keep the app open.</p>
+  <div class="ring" role="progressbar" aria-label="Upload progress" aria-valuemin="0" aria-valuemax="100" id="sd-ring">
+    <div class="spin"></div>
+    <svg width="132" height="132" viewBox="0 0 132 132" aria-hidden="true"><circle cx="66" cy="66" r="58" fill="none" stroke="#E3E8F6" stroke-width="10"/><circle id="sd-arc" cx="66" cy="66" r="58" fill="none" stroke="#2952CC" stroke-width="10" stroke-linecap="round" stroke-dasharray="364.4" stroke-dashoffset="364.4" style="transition:stroke-dashoffset .4s"/></svg>
+    <div class="pct" id="sd-pct">0%</div>
   </div>
-  <div style="display:flex;flex-direction:column;gap:8px">
-    <div class="bar" role="progressbar" aria-label="Upload progress"><div id="sd-bar" style="width:0%"></div></div>
-    <div class="small center" id="sd-text"></div>
+  <div class="center" style="display:flex;flex-direction:column;gap:6px">
+    <h1 style="font-size:26px">Sending your class…</h1>
+    <p style="font-size:17px;font-weight:600" id="sd-now">Getting ready</p>
+    <p class="small" id="sd-time">0:00</p>
   </div>
+  <div class="keep" role="alert">
+    <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#C2410C" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-top:2px"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+    <div><b>Keep this screen open</b><span style="font-size:15px;line-height:1.45">Don't close the app or lock your phone until you see <b style="display:inline;font-size:15px">Uploaded</b>.</span></div>
+  </div>
+  <p class="small center" id="sd-slow" hidden>Slow connection. It's still sending, and nothing is lost.</p>
+  <div class="small center" id="sd-text" hidden></div>
+  <div id="sd-bar" hidden></div>
 </section>
 
 <!-- Done -->
@@ -439,6 +461,9 @@ function show(id) {
   document.body.classList.toggle('dark', ['rec', 'confirm', 'paused', 'call', 'delete', 'cam', 'snap', 'board', 'photos'].indexOf(id) >= 0);
   document.querySelector('meta[name=theme-color]').content = document.body.classList.contains('dark') ? '#121413' : '#F5F6F8';
   CUR = id;
+  clearBusy();
+  if (id !== 'sending') { clearInterval(SD_TICK); SD_TICK = null; }
+  if (id === 'done' || id === 'rec') { SD_T0 = 0; UP_NOW = null; SD_PCT = 0; }
   if (id === 'ready') hsShow();
   if (id === 'rec' && $('m-rec')) { meterInto('m-rec'); snapLine(); }
   window.scrollTo(0, 0);
@@ -999,6 +1024,49 @@ $('hs-never').onclick = function () { hsSet('never'); $('hs-card').hidden = true
 $('hs-later').onclick = function () { hsSet('later:' + hsToday()); $('hs-card').hidden = true; };
 if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js').catch(function () {}); } catch (e) {} }
 
+/* ===== Sending screen + pressed buttons (Eran, Nov 30) =====
+ * A class with 3 board photos took ~35 s to send with nothing moving on screen.
+ * Now: a spinning ring with %, what is being sent right now ("Board photo 2 of 3"), a running timer,
+ * a big "Keep this screen open" box, and a "slow connection" line after 20 s. The screen also stays awake. */
+var SD_T0 = 0, SD_PCT = 0, SD_TICK = null, UP_NOW = null;
+function upNow(x) {
+  UP_NOW = x;
+  // Percent = pieces already sent out of all pieces (audio parts + board photos); never goes backwards.
+  if (x && S) {
+    var parts = S.parts || 1, photos = (S.thumbs || []).length, all = parts + photos;
+    var done = x.kind === 'audio' ? x.n - 1 : x.kind === 'photo' ? parts + x.n - 1 : all;
+    SD_PCT = Math.max(SD_PCT, Math.min(99, Math.max(3, Math.round(done / all * 100))));
+  }
+  if (CUR === 'sending') sendingView();
+}
+function sendingView() {
+  if (CUR !== 'sending') { clearInterval(SD_TICK); SD_TICK = null; return; }
+  keepAwake();
+  if (!SD_TICK) SD_TICK = setInterval(sendingView, 500);
+  var el = Math.max(0, Math.floor((Date.now() - (SD_T0 || Date.now())) / 1000));
+  $('sd-time').textContent = Math.floor(el / 60) + ':' + ('0' + el % 60).slice(-2);
+  $('sd-pct').textContent = SD_PCT + '%';
+  $('sd-arc').setAttribute('stroke-dashoffset', String(364.4 * (1 - SD_PCT / 100)));
+  $('sd-ring').setAttribute('aria-valuenow', String(SD_PCT));
+  var u = UP_NOW;
+  $('sd-now').textContent = !u ? 'Getting ready' : u.kind === 'audio' ? 'Sending the recording' + (u.total > 1 ? ' (part ' + u.n + ' of ' + u.total + ')' : '') :
+    u.kind === 'photo' ? 'Sending board photo ' + u.n + ' of ' + u.total : 'Almost done';
+  $('sd-slow').hidden = el < 20;
+}
+// Pressed look that also works on iPhone (it only shows :active when a touch listener exists),
+// and a spinner on the tapped button so nobody taps twice. Cleared when the screen changes or after 3 s.
+document.addEventListener('touchstart', function () {}, { passive: true });
+document.addEventListener('click', function (e) {
+  var b = e.target.closest && e.target.closest('.btn');
+  if (!b || b.disabled || b.classList.contains('busy')) return;
+  b.classList.add('pressed'); setTimeout(function () { b.classList.remove('pressed'); }, 160);
+  if (b.hasAttribute('data-nobusy')) return;
+  var screen = CUR;
+  setTimeout(function () { if (CUR === screen && document.body.contains(b) && b.offsetParent) { b.classList.add('busy'); b.setAttribute('aria-busy', 'true'); } }, 120);
+  setTimeout(function () { b.classList.remove('busy'); b.removeAttribute('aria-busy'); }, 3000);
+}, true);
+function clearBusy() { document.querySelectorAll('.btn.busy').forEach(function (b) { b.classList.remove('busy'); b.removeAttribute('aria-busy'); }); }
+
 /* Screen stays on */
 function keepAwake() {
   if (!('wakeLock' in navigator)) return;
@@ -1266,6 +1334,7 @@ function sendPhotos(s, token) {
     return list.reduce(function (pr, ph) {
       return pr.then(function () {
         if (PHOTO_SKIP) return;
+        if (S && S.recId === s.recId) upNow({ kind: 'photo', n: (S.thumbs || []).filter(function (t) { return t.sent; }).length + 1, total: (S.thumbs || []).length || list.length });
         return toBase64(ph.blob).then(function (b64) {
           return api({ action: 'photo', token: token, recId: s.recId, n: ph.n, atMs: ph.atMs, kind: ph.kind, takenAt: ph.takenAt, data: b64 });
         }).then(function () { return sentPhoto(s.recId, ph); }, function (e) {
@@ -1329,6 +1398,7 @@ function sendSession(s) {
     parts.sort(function (a, b) { return a.seq - b.seq; });
     return parts.reduce(function (p, part) {
       return p.then(function () {
+        if (S && S.recId === s.recId) upNow({ kind: 'audio', n: (s.sentParts || 0) + 1, total: s.parts || parts.length });
         return toBase64(part.blob).then(function (b64) {
           return api({ action: 'chunk', token: token, recId: s.recId, seq: part.seq, mime: part.mime, startMs: part.startMs, durMs: part.durMs, data: b64 });
         }).then(function () { return delPart(part.key); }).then(function () {
@@ -1355,6 +1425,7 @@ function sendSession(s) {
     return Promise.all([partsOf(s.recId), photosOf(s.recId)]).then(function (lr) {
       if (lr[0].length || (lr[1].length && !PHOTO_SKIP)) return;
       var cur = S && S.recId === s.recId ? S : s;
+      if (S && S.recId === s.recId) upNow({ kind: 'finish' });
       return api({ action: 'finish', token: token, recId: s.recId, parts: s.parts, photos: (cur.thumbs || []).length, totalMs: s.recordedMs, endedAt: s.endedAt, gaps: cur.gaps || [], endedBy: cur.endedBy || '' }).then(function (j) {
         return mergeSession(s.recId, { finishSent: true, readyBy: j.readyBy || null });
       });
@@ -1401,9 +1472,9 @@ function finishFlow(fromUpload) {
         if (CUR !== 'offline') { $('o-fail').hidden = true; $('o-tip').hidden = false; $('b-retry').textContent = 'Try sending now'; }
         show('offline');
       } else {
-        $('sd-bar').style.width = Math.max(5, pct) + '%';
-        $('sd-text').textContent = sent + ' of ' + total + ' parts sent';
-        show('sending');
+        SD_PCT = Math.max(SD_PCT, 3, Math.min(99, pct));
+        if (!SD_T0) SD_T0 = Date.now();
+        show('sending'); sendingView();
       }
     });
   });
