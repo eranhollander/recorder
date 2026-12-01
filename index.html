@@ -11,7 +11,7 @@
 <link rel="icon" type="image/svg+xml" href="logo.svg">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Record class">
+<meta name="apple-mobile-web-app-title" content="Teacher's Helper">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>Teacher's Helper – Record a class</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -180,15 +180,13 @@ input.code:focus{outline:3px solid #9DB2F0;outline-offset:1px}
   <div class="done-note" id="ready-note" role="status" hidden>Recording deleted</div>
   <div class="hs" id="hs-card" hidden>
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
-      <div style="font-size:16px;font-weight:700;line-height:1.35">Put Record on your home screen</div>
+      <div style="font-size:16px;font-weight:700;line-height:1.35">Put Teacher's Helper on your home screen</div>
       <button class="hs-x" id="hs-later" aria-label="Not now"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
     </div>
     <div style="font-size:14px;line-height:1.5" id="hs-text">Next class, tap the icon and you're right here, already signed in.</div>
     <div id="hs-steps" hidden style="font-size:14px;line-height:1.6"></div>
-    <div style="display:flex;gap:8px">
-      <button class="btn" id="hs-add" hidden>Add to home screen</button>
-      <button class="btn" id="hs-done" hidden>I added it</button>
-      <button class="btn ghost" id="hs-never" hidden>Don't show again</button>
+    <div style="display:flex;gap:8px" id="hs-btns" hidden>
+      <button class="btn" id="hs-add">Add to home screen</button>
     </div>
   </div>
   <div><div class="small">Ready to record</div><div style="font-size:22px;font-weight:800" id="t-name"></div></div>
@@ -967,33 +965,26 @@ $('b-call-end').onclick = function () {
   if (CAM_MODE === 'off') finishFlow(); else showBoard();
 };
 
-/* ===== Home-screen icon (Eran, Nov 29) =====
+/* ===== Home-screen icon (Eran, Nov 29; changed Nov 30) =====
  * One icon per phone. It opens the recorder straight on "Which class?", already signed in.
- * The card sits on the class screen. It goes away for good once the icon is added:
- * Android Chrome adds it in one tap and tells us; iPhone can't, so she taps "I added it" (or "Don't show again").
- * Opening the recorder from the icon also hides it for good. The X hides it for today only. */
-var HS_PROMPT = null;
+ * Opened from the icon: no card, ever. Opened in a phone browser: the card shows EVERY time,
+ * because a teacher may delete the icon and need to add it back. Nothing is remembered on the phone.
+ * The X (or an Android one-tap install) hides it for this visit only. */
+var HS_PROMPT = null, HS_OFF = false;
 var HS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 var HS_PHONE = HS_IOS || /Android|Mobile/i.test(navigator.userAgent);
 function hsInApp() {
   return (window.matchMedia && (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches)) ||
     navigator.standalone === true || /[?&]from=icon\b/.test(location.search);
 }
-function hsState() { try { return localStorage.getItem('thr_hs') || ''; } catch (e) { return ''; } }
-function hsSet(v) { try { localStorage.setItem('thr_hs', v); } catch (e) {} }
-function hsToday() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
-function hsHidden() {
-  var st = hsState();
-  return !HS_PHONE || st === 'added' || st === 'never' || st === 'later:' + hsToday();
-}
+try { localStorage.removeItem('thr_hs'); } catch (e) {}   // old "added / never / later" flag: no longer used
 function hsShow() {
   var c = $('hs-card');
-  if (hsInApp()) hsSet('added');
-  if (hsHidden()) { c.hidden = true; return; }
+  if (!HS_PHONE || hsInApp() || HS_OFF) { c.hidden = true; return; }
   var steps = $('hs-steps');
   if (HS_PROMPT) {
     // Android Chrome (and Edge): the page can add the icon itself.
-    $('hs-add').hidden = false; $('hs-done').hidden = true; $('hs-never').hidden = true; steps.hidden = true;
+    $('hs-btns').hidden = false; steps.hidden = true;
   } else {
     var share = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M12 3v12"/><path d="m8 7 4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
     var ua = navigator.userAgent, first;
@@ -1002,26 +993,53 @@ function hsShow() {
     else if (HS_IOS) first = 'Tap ' + share + ' <b>Share</b> at the bottom of the screen';
     else first = 'Tap the <b>⋮</b> menu at the top right';
     steps.innerHTML = '1. ' + first + '<br>2. Tap <b>Add to Home Screen</b>' + (HS_IOS ? '' : ' (or <b>Install app</b>)');
-    steps.hidden = false; $('hs-add').hidden = true; $('hs-done').hidden = false; $('hs-never').hidden = false;
+    steps.hidden = false; $('hs-btns').hidden = true;
   }
   c.hidden = false;
 }
+function hsHide() { HS_OFF = true; $('hs-card').hidden = true; }
 window.addEventListener('beforeinstallprompt', function (e) {
   e.preventDefault(); HS_PROMPT = e;
   if (CUR === 'ready') hsShow();
 });
-window.addEventListener('appinstalled', function () { hsSet('added'); HS_PROMPT = null; $('hs-card').hidden = true; });
+window.addEventListener('appinstalled', function () { HS_PROMPT = null; hsHide(); });
 $('hs-add').onclick = function () {
   var p = HS_PROMPT; if (!p) { hsShow(); return; }
   HS_PROMPT = null;
   p.prompt();
   (p.userChoice || Promise.resolve({})).then(function (r) {
-    if (r && r.outcome === 'accepted') { hsSet('added'); $('hs-card').hidden = true; } else hsShow();
+    if (r && r.outcome === 'accepted') hsHide(); else hsShow();
   });
 };
-$('hs-done').onclick = function () { hsSet('added'); $('hs-card').hidden = true; };
-$('hs-never').onclick = function () { hsSet('never'); $('hs-card').hidden = true; };
-$('hs-later').onclick = function () { hsSet('later:' + hsToday()); $('hs-card').hidden = true; };
+$('hs-later').onclick = hsHide;
+
+/* ===== The icon always lands on "Which class?" (Eran, Dec 1) =====
+ * A phone keeps a home-screen app where it was left, so tapping the icon hours later
+ * brought back an old screen. Two fixes:
+ * 1. Opened from the icon, "Back to my teacher app" opens in the phone's browser, so the icon's
+ *    window never turns into the teacher app.
+ * 2. Coming back after more than 5 minutes away, a finished class ("Class sent") goes back to
+ *    "Which class?". Never while a class is recording, paused, on a call or still sending. */
+var AWAY_MS = (Number(new URLSearchParams(location.search).get('away')) || 300) * 1000;   // ?away= seconds, for testing
+var HIDDEN_AT = 0;
+function backLinksOut() {
+  if (!hsInApp()) return;
+  document.querySelectorAll('.a-back, #a-back2').forEach(function (a) { a.target = '_blank'; a.rel = 'noopener'; });
+}
+backLinksOut();
+function awayCheck() {
+  var away = HIDDEN_AT ? Date.now() - HIDDEN_AT : 0;
+  HIDDEN_AT = 0;
+  if (away < AWAY_MS || S || !ME) return;
+  if (CUR === 'done') toReady();
+  else if (CUR === 'ready') { $('ready-note').hidden = true; hsShow(); }
+}
+document.addEventListener('visibilitychange', function () {
+  if (document.visibilityState === 'hidden') { if (!HIDDEN_AT) HIDDEN_AT = Date.now(); }
+  else awayCheck();
+});
+window.addEventListener('pagehide', function () { if (!HIDDEN_AT) HIDDEN_AT = Date.now(); });
+window.addEventListener('pageshow', function (e) { if (e.persisted) awayCheck(); });
 if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js').catch(function () {}); } catch (e) {} }
 
 /* ===== Sending screen + pressed buttons (Eran, Nov 30) =====
