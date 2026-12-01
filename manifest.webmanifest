@@ -1,6 +1,6 @@
 {
-  "name": "Teacher's Helper – Record a class",
-  "short_name": "Record class",
+  "name": "Teacher's Helper",
+  "short_name": "Teacher's Helper",
   "id": "./",
   "start_url": "./?from=icon",
   "scope": "./",
