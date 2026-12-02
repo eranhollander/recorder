@@ -63,6 +63,10 @@ label.lab{font-size:15px;font-weight:600}
 .hs{background:var(--teal2);border:1.5px solid #B9C8F5;border-radius:16px;padding:14px 14px 14px 16px;display:flex;flex-direction:column;gap:10px;color:#1D3A91}
 .hs-x{background:none;border:none;color:#1D3A91;width:36px;height:36px;margin:-8px -8px 0 0;display:flex;align-items:center;justify-content:center;flex-shrink:0;border-radius:10px}
 .hs .btn{min-height:46px;font-size:16px}
+.hs-other{background:none;border:none;padding:4px 0;color:#1D3A91;font:inherit;font-size:14px;font-weight:600;text-decoration:underline;text-align:left;align-self:flex-start;min-height:36px}
+.hs-chip{background:#fff;border:1.5px solid #B9C8F5;border-radius:999px;padding:8px 14px;font:inherit;font-size:14px;font-weight:600;color:#1D3A91;min-height:40px}
+.hs-chip[aria-pressed=true]{background:#2952CC;border-color:#2952CC;color:#fff}
+.hs ol{margin:0;padding-left:20px}.hs li{margin:2px 0}
 .hs .btn.ghost{color:#1D3A91;border-color:#B9C8F5;font-size:15px}
 input.code{height:56px;border-radius:14px;border:1.5px solid #D5D9DF;background:#fff;padding:0 16px;font:600 20px Inter,system-ui,sans-serif;letter-spacing:.06em;color:var(--ink);width:100%;text-transform:uppercase}
 input.code:focus{outline:3px solid #9DB2F0;outline-offset:1px}
@@ -169,7 +173,7 @@ input.code:focus{outline:3px solid #9DB2F0;outline-offset:1px}
   <a class="exit a-back" href="#"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>Back to my teacher app</a>
   <div class="label">FIRST RECORDING ONLY</div>
   <h1>Let the app use the mic</h1>
-  <p>Chrome will ask once. Tap <b>Allow</b>. If a clip-on mic is plugged in, the app uses it on its own.</p>
+  <p id="mic-ask">Your phone will ask to use the mic. Tap <b>Allow</b>. If a clip-on mic is plugged in, the app uses it on its own.</p>
   <div class="err" id="mic-err" role="alert"></div>
   <button class="btn grow" id="b-mic">Turn on microphone</button>
 </section>
@@ -185,6 +189,11 @@ input.code:focus{outline:3px solid #9DB2F0;outline-offset:1px}
     </div>
     <div style="font-size:14px;line-height:1.5" id="hs-text">Next class, tap the icon and you're right here, already signed in.</div>
     <div id="hs-steps" hidden style="font-size:14px;line-height:1.6"></div>
+    <div id="hs-pick" hidden style="display:flex;flex-direction:column;gap:8px">
+      <div style="font-size:14px;font-weight:700">Which browser are you in?</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap" id="hs-pick-btns"></div>
+    </div>
+    <button type="button" class="hs-other" id="hs-other" hidden>Different browser? Show other steps</button>
     <div style="display:flex;gap:8px" id="hs-btns" hidden>
       <button class="btn" id="hs-add">Add to home screen</button>
     </div>
@@ -608,7 +617,14 @@ function toReady(note) {
   battery();
   show('ready');
   micPermission().then(function (state) {
-    if (state === 'granted') return openMic().then(function () { meterInto('m-ready'); camSetup(); }).catch(micFailed);
+    // iPhones (Safari and Chrome) never report the mic as "granted", so they used to land on our mic screen every time:
+    // two taps (ours + the phone's Allow). Once she has allowed it on this phone, go straight to the phone's own question.
+    if (state === 'granted' || (state !== 'denied' && LS.get('micok'))) {
+      return openMic().then(function () { meterInto('m-ready'); camSetup(); }).catch(function (e) {
+        if (e && e.name === 'NotAllowedError' && state !== 'granted') { LS.set('micok', null); show('mic'); return; }
+        micFailed(e);
+      });
+    }
     show('mic');
   });
 }
@@ -666,7 +682,7 @@ $('b-mic').onclick = function () {
 };
 function micFailed(e) {
   $('mic-title').textContent = 'Mic not available';
-  $('mic-name').textContent = e && e.name === 'NotAllowedError' ? 'Allow the microphone for this site in Chrome' : 'Check the mic is plugged in';
+  $('mic-name').textContent = e && e.name === 'NotAllowedError' ? 'Allow the microphone for this site in your browser' : 'Check the mic is plugged in';
 }
 
 /* ===== Mic + level meter ===== */
@@ -674,7 +690,7 @@ function openMic() {
   if (stream && stream.getAudioTracks().some(function (t) { return t.readyState === 'live'; })) return Promise.resolve(stream);
   return navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: false, noiseSuppression: true, autoGainControl: true } })
     .then(function (s) {
-      stream = s;
+      stream = s; LS.set('micok', '1');
       var tr = s.getAudioTracks()[0];
       $('mic-title').textContent = 'Mic check: speak to test';
       $('mic-name').textContent = 'Using: ' + (tr.label || 'phone mic');
@@ -751,7 +767,7 @@ $('b-start').onclick = function () {
     };
     return putSession(S).then(beginRecording);
   }).catch(function (e) {
-    $('ready-err').textContent = e && e.name === 'NotAllowedError' ? 'The mic is blocked. Allow the microphone for this site in Chrome.' : "Couldn't start recording: " + (e && e.message || e);
+    $('ready-err').textContent = e && e.name === 'NotAllowedError' ? 'The mic is blocked. Allow the microphone for this site in your browser.' : "Couldn't start recording: " + (e && e.message || e);
   });
 };
 function beginRecording() {
@@ -997,25 +1013,75 @@ function hsInApp() {
     navigator.standalone === true || /[?&]from=icon\b/.test(location.search);
 }
 try { localStorage.removeItem('thr_hs'); } catch (e) {}   // old "added / never / later" flag: no longer used
+/* Steps per browser (Dec 1): a teacher on iPhone Chrome got the wrong steps, and some phones open the page
+ * inside another app (Gmail, Classroom, Facebook…), where there is no Add to Home Screen at all.
+ * We guess the browser from the phone, and "Different browser? Show other steps" lets her pick it herself. */
+var HS_PICK = null;
+function hsBrowser() {
+  var ua = navigator.userAgent;
+  if (HS_IOS) {
+    if (/CriOS/.test(ua)) return 'chrome';
+    if (/FxiOS/.test(ua)) return 'firefox';
+    if (/EdgiOS/.test(ua)) return 'edge';
+    if (/GSA\/|FBAN|FBAV|FB_IAB|Instagram|LinkedInApp|Line\/|Snapchat|Pinterest|Twitter|musical_ly|GoogleClassroom/i.test(ua) || !/Safari\//.test(ua)) return 'inapp';
+    return 'safari';
+  }
+  if (/; wv\)|FBAN|FBAV|FB_IAB|Instagram|LinkedInApp|Line\/|GSA\//.test(ua)) return 'inapp';
+  if (/SamsungBrowser/.test(ua)) return 'samsung';
+  if (/Firefox/.test(ua)) return 'firefox';
+  return 'chrome';
+}
+var HS_SHARE = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M12 3v12"/><path d="m8 7 4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
+function hsSteps(br) {
+  var sh = '<b>' + HS_SHARE + ' Share</b>', add = 'Scroll down and tap <b>Add to Home Screen</b>', last = 'Tap <b>Add</b>';
+  if (br === 'inapp') return '<div>This page is open inside another app, which can\'t add it to your home screen. Open it in ' + (HS_IOS ? 'Safari or Chrome' : 'Chrome') + ' first:</div>' +
+    '<ol><li>Tap <b>⋯</b> or the menu in this app</li><li>Tap <b>Open in ' + (HS_IOS ? 'Safari' : 'browser') + '</b> (or <b>Open in Chrome</b>)</li><li>Then come back to this card</li></ol>' +
+    '<div style="margin-top:4px">No such button? <button type="button" class="hs-other" id="hs-copy" style="display:inline;min-height:0;padding:0">Copy the link</button> and paste it into ' + (HS_IOS ? 'Safari' : 'Chrome') + '.</div>';
+  if (HS_IOS) {
+    if (br === 'chrome') return '<ol><li>Tap ' + sh + ' in the address bar, on its right side. The address bar can be at the top or the bottom of the screen. No Share there? Tap <b>⋯</b>, then ' + sh + '</li><li>' + add + '</li><li>' + last + '</li></ol>';
+    if (br === 'safari') return '<ol><li>Tap ' + sh + ' at the bottom of the screen. Don\'t see it? Tap <b>⋯</b> first</li><li>' + add + '. Not there? Tap <b>Edit Actions</b> at the bottom of the list and add it</li><li>' + last + '</li></ol>';
+    return '<ol><li>Tap the menu (<b>☰</b> or <b>⋯</b>), then ' + sh + '</li><li>' + add + '</li><li>' + last + '</li></ol>';
+  }
+  if (br === 'samsung') return '<ol><li>Tap the <b>☰ menu</b> at the bottom right</li><li>Tap <b>Add page to</b>, then <b>Home screen</b></li><li>Tap <b>Add</b></li></ol>';
+  if (br === 'firefox') return '<ol><li>Tap the <b>⋮ menu</b></li><li>Tap <b>Add to Home screen</b> (or <b>Install</b>)</li><li>Tap <b>Add</b></li></ol>';
+  return '<ol><li>Tap the <b>⋮ menu</b> at the top right</li><li>Tap <b>Add to Home screen</b> (or <b>Install app</b>)</li><li>Tap <b>Add</b> (or <b>Install</b>)</li></ol>';
+}
+function hsPickList() {
+  return HS_IOS ? [['safari', 'Safari'], ['chrome', 'Chrome'], ['other', 'Another browser'], ['inapp', 'Inside another app']]
+    : [['chrome', 'Chrome'], ['samsung', 'Samsung Internet'], ['firefox', 'Firefox'], ['inapp', 'Inside another app']];
+}
+function hsDrawSteps() {
+  var br = HS_PICK || hsBrowser(), steps = $('hs-steps');
+  steps.innerHTML = hsSteps(br); steps.hidden = false;
+  var cp = $('hs-copy');
+  if (cp) cp.onclick = function () {
+    var u = location.origin + location.pathname;
+    var done = function () { cp.textContent = 'Link copied'; };
+    try { navigator.clipboard.writeText(u).then(done, function () { prompt('Copy this link:', u); }); } catch (e) { prompt('Copy this link:', u); }
+  };
+  var box = $('hs-pick-btns'); box.innerHTML = '';
+  hsPickList().forEach(function (o) {
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'hs-chip'; b.textContent = o[1];
+    b.setAttribute('aria-pressed', String(o[0] === br || (o[0] === 'other' && ['firefox', 'edge'].indexOf(br) >= 0)));
+    b.onclick = function () { HS_PICK = o[0]; hsDrawSteps(); };
+    box.appendChild(b);
+  });
+}
 function hsShow() {
   var c = $('hs-card');
   if (!HS_PHONE || hsInApp() || HS_OFF) { c.hidden = true; return; }
-  var steps = $('hs-steps');
-  if (HS_PROMPT) {
+  if (HS_PROMPT && !HS_PICK) {
     // Android Chrome (and Edge): the page can add the icon itself.
-    $('hs-btns').hidden = false; steps.hidden = true;
+    $('hs-btns').hidden = false; $('hs-steps').hidden = true; $('hs-pick').hidden = true; $('hs-other').hidden = true;
   } else {
-    var share = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M12 3v12"/><path d="m8 7 4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
-    var ua = navigator.userAgent, first;
-    if (HS_IOS && /CriOS/.test(ua)) first = 'Tap <b>' + share + ' Share at the top right</b>';
-    else if (HS_IOS && /FxiOS|EdgiOS/.test(ua)) first = 'Tap <b>the menu</b>, then <b>' + share + ' Share</b>';
-    else if (HS_IOS) first = 'Tap <b>' + share + ' Share at the bottom of the screen</b>';
-    else first = 'Tap the <b>⋮ menu at the top right</b>';
-    steps.innerHTML = '1. ' + first + '<br>2. Tap <b>Add to Home Screen</b>' + (HS_IOS ? '' : ' (or <b>Install app</b>)');
-    steps.hidden = false; $('hs-btns').hidden = true;
+    $('hs-btns').hidden = !HS_PROMPT;
+    hsDrawSteps();
+    var picking = HS_PICK !== null;
+    $('hs-pick').hidden = !picking; $('hs-other').hidden = picking;
   }
   c.hidden = false;
 }
+$('hs-other').onclick = function () { HS_PICK = hsBrowser(); hsShow(); };
 function hsHide() { HS_OFF = true; $('hs-card').hidden = true; }
 window.addEventListener('beforeinstallprompt', function (e) {
   e.preventDefault(); HS_PROMPT = e;
@@ -1149,6 +1215,8 @@ function camSetup() {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return camShow('off', 'This browser has no camera access');
   if (LS.get('cam') === 'end') return camShow('end');
   if (CAM_CHECKED) return camShow(CAM_MODE);
+  // Checked before on this phone and it worked: trust it. The phone asks for the camera only when she taps Snap.
+  if (LS.get('cam') === 'live') { CAM_CHECKED = true; return camShow('live'); }
   camPermission().then(function (st) {
     if (st === 'denied') return camShow('off');
     if (st === 'granted') return camCheck();
@@ -1163,7 +1231,7 @@ function camShow(mode, why) {
   else if (mode === 'live') { t.textContent = 'Camera check: photos on'; sub.textContent = 'You can snap the board, or what you show, while recording'; }
   else if (mode === 'end') { t.textContent = 'Photos: at the end of class'; sub.textContent = "This phone can't use the camera while recording"; ico.style.color = 'var(--amber)'; }
   else if (mode === 'ask') { t.textContent = 'Photos: turn on the camera'; sub.textContent = 'So you can snap photos while recording'; b.hidden = false; b.textContent = 'Turn on'; }
-  else { t.textContent = 'Photos are off'; sub.textContent = why || 'Allow the camera for this site in Chrome to snap photos'; ico.style.color = 'var(--mute)'; b.hidden = false; b.textContent = 'Try again'; }
+  else { t.textContent = 'Photos are off'; sub.textContent = why || 'Allow the camera for this site in your browser to snap photos'; ico.style.color = 'var(--mute)'; b.hidden = false; b.textContent = 'Try again'; }
 }
 $('b-cam-on').onclick = function () { camCheck(); };
 
@@ -1179,6 +1247,7 @@ function camCheck() {
       return wait(400).then(function () {
         ok = ok && (!stream || micLive());
         CAM_CHECKED = true;
+        if (ok) LS.set('cam', 'live');
         camShow(ok ? 'live' : 'end');
         if (!ok && !S) { closeMic(); return openMic().then(function () { meterInto('m-ready'); }).catch(micFailed); }
       });
@@ -1244,7 +1313,7 @@ function openCamera(ctx) {
   }).catch(function (e) {
     $('cam-msg').hidden = false;
     $('cam-msg').textContent = e && e.name === 'NotAllowedError'
-      ? 'The camera is blocked. Allow it for this site in Chrome, then try again.'
+      ? 'The camera is blocked. Allow it for this site in your browser, then try again.'
       : "Couldn't open the camera. Close this and try again.";
   });
 }
