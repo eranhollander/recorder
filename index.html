@@ -1612,6 +1612,7 @@ function slideSnap() {
 }
 $('b-sl-now').onclick = function () { slideSnap(); };
 function slideFull() {
+  slideKeep(); // the slide still showing Undo is kept before this message replaces it
   $('sl-toast').hidden = false; $('sl-toast-img').hidden = true;
   $('sl-toast-t').textContent = 'Not saved. ' + LIMIT_MSG;
   $('sl-toast-s').textContent = 'Recording keeps going.';
