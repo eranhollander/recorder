@@ -887,8 +887,8 @@ function stopRecording(endAt) {
 }
 
 /* Stop → ask */
-$('b-stop').onclick = function () { show('confirm'); };
-$('b-keep').onclick = function () { show('rec'); };
+$('b-stop').onclick = function () { clearTimeout(SL.toastT); show('confirm'); };
+$('b-keep').onclick = function () { if (SL.lastPh) SL.toastT = setTimeout(function () { $('sl-toast').hidden = true; slideKeep(); }, 6000); show('rec'); };
 $('b-pause').onclick = function () { pauseNow('The mic is off. Tap Keep recording to pick up right where you left off.'); };
 $('b-finish').onclick = endClass;
 $('b-finish2').onclick = endClass;
@@ -1550,7 +1550,8 @@ function slidesStop(keepState) {
   var v = $('sl-video'); if (v) v.srcObject = null;
   if (!keepState && SL.pip) { try { SL.pip.close(); } catch (e) {} SL.pip = null; }
 }
-function slidesEnd() { slideKeep(); $('sl-toast').hidden = true; slidesStop(); SL.state = 'none'; $('sl-on').hidden = $('sl-ask').hidden = $('sl-off').hidden = true; }
+// Stop or Delete while a Cmd+1 save still shows Undo: she most likely came back to stop, not to save (QA, Dec 10).
+function slidesEnd() { if (SL.lastPh && SL.lastPh.auto) { var a = SL.lastPh; SL.lastPh = null; if (S && a.recId === S.recId) dropPhoto(a.n); } slideKeep(); $('sl-toast').hidden = true; slidesStop(); SL.state = 'none'; $('sl-on').hidden = $('sl-ask').hidden = $('sl-off').hidden = true; }
 
 // A frame of the shared slides, as a canvas no bigger than PHOTO_MAX.
 function slideFrame() {
@@ -1572,8 +1573,24 @@ function slideFrame() {
   }
   return Promise.resolve().then(fromVideo);
 }
-function slideSave(canvas) {
+// A tiny 16x9 grey copy, to tell "the same slide again" from a new one.
+function slideSig(c) {
+  var t = document.createElement('canvas'); t.width = 16; t.height = 9;
+  var x = t.getContext('2d'); x.drawImage(c, 0, 0, 16, 9);
+  var d = x.getImageData(0, 0, 16, 9).data, out = [];
+  for (var i = 0; i < d.length; i += 4) out.push((d[i] + d[i + 1] + d[i + 2]) / 3);
+  return out;
+}
+function sameSig(a, b) {
+  if (!a || !b || a.length !== b.length) return false;
+  var sum = 0; for (var i = 0; i < a.length; i++) sum += Math.abs(a[i] - b[i]);
+  return sum / a.length < 2;
+}
+function slideSave(canvas, auto) {
   if (!S || S.finished) return Promise.resolve();
+  var sig = slideSig(canvas);
+  if (auto && sameSig(sig, SL.lastSig)) return Promise.resolve('same');
+  SL.lastSig = sig;
   var atMs = S.recordedMs + (rec ? Date.now() - segStart : 0);
   var k = Math.min(1, THUMB_MAX / Math.max(canvas.width, canvas.height)), sm = document.createElement('canvas');
   sm.width = Math.round(canvas.width * k); sm.height = Math.round(canvas.height * k);
@@ -1581,7 +1598,7 @@ function slideSave(canvas) {
   return new Promise(function (res, rej) { canvas.toBlob(function (b) { if (b) res(b); else rej(new Error('no image')); }, 'image/jpeg', 0.85); })
     .then(function (blob) {
       var n = S.photoN || 0;
-      var ph = { key: S.recId + ':photo:' + n, recId: S.recId, n: n, atMs: Math.round(atMs), kind: 'class', slide: true, takenAt: new Date().toISOString(), kept: false, blob: blob };
+      var ph = { key: S.recId + ':photo:' + n, recId: S.recId, n: n, atMs: Math.round(atMs), kind: 'class', slide: true, auto: !!auto, takenAt: new Date().toISOString(), kept: false, blob: blob };
       var thumb = { n: n, atMs: ph.atMs, kind: 'class', slide: true, sent: false, src: sm.toDataURL('image/jpeg', 0.7) };
       S.photoN = n + 1;
       S.thumbs = (S.thumbs || []).concat([thumb]);
@@ -1614,6 +1631,7 @@ function slideKeep() {
 }
 $('b-sl-undo').onclick = function () {
   var ph = SL.lastPh; SL.lastPh = null; $('sl-toast').hidden = true; clearTimeout(SL.toastT);
+  SL.lastSig = null;
   if (ph && S && ph.recId === S.recId) dropPhoto(ph.n).then(function () { slidesCount(); snapLine(); });
 };
 
@@ -1669,7 +1687,10 @@ document.addEventListener('visibilitychange', function () {
   } else {
     clearInterval(SL.bufTimer);
     var c = SL.buf; SL.buf = null;
-    if (c) slideSave(c).then(function (t) { if (t) slideToast(t, true); }).catch(function () {});
+    if (c) slideSave(c, true).then(function (t) {
+      if (t === 'same') { $('sl-toast').hidden = true; return; } // same slide as the last one saved: nothing new
+      if (t) slideToast(t, true);
+    }).catch(function () {});
   }
 });
 
