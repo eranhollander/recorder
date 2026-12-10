@@ -1271,14 +1271,20 @@ function camBrokeMic() {
 }
 
 function photoCount() { return ((S && S.thumbs) || []).length; }
+// Photos + slides per class (Eran, Dec 10: 20, same as the lesson builder uses). At the limit we say so,
+// so nothing is dropped without her knowing.
+var PHOTO_LIMIT = 20, LIMIT_MSG = "That's 20 pictures, our limit for now.";
+function photoFull() { return photoCount() >= PHOTO_LIMIT; }
 function snapLine() {
   if (!S) return;
   var n = photoCount();
-  $('snap-sub').textContent = n ? n + ' photo' + (n === 1 ? '' : 's') + ' so far · recording keeps going' : 'The board or anything you show · recording keeps going';
+  $('snap-sub').textContent = photoFull() ? LIMIT_MSG + ' Recording keeps going.' : n ? n + ' photo' + (n === 1 ? '' : 's') + ' so far · recording keeps going' : 'The board or anything you show · recording keeps going';
+  $('b-snap').disabled = photoFull();
 }
 
 $('b-snap').onclick = function () { openCamera('class'); };
 function openCamera(ctx) {
+  if (photoFull()) { snapLine(); return; }
   CAM_CTX = ctx;
   $('cam-msg').hidden = true;
   $('b-shutter').disabled = true;
@@ -1316,6 +1322,7 @@ function backFromCam() {
 $('b-shutter').onclick = function () {
   var v = $('cam-video');
   if (!v.videoWidth || !S) return;
+  if (photoFull()) { $('cam-msg').hidden = false; $('cam-msg').textContent = LIMIT_MSG; return; }
   var btn = $('b-shutter'); btn.disabled = true;
   var atMs = CAM_CTX === 'class' ? S.recordedMs + (rec ? Date.now() - segStart : 0) : S.recordedMs;
   var full = frame(v, PHOTO_MAX), small = frame(v, THUMB_MAX);
@@ -1390,7 +1397,8 @@ function showBoard() {
   $('bd-dot').textContent = 'Recording stopped · ' + clock(S.recordedMs);
   var n = photoCount();
   $('bd-count').hidden = !n;
-  $('bd-count').textContent = n + ' photo' + (n === 1 ? '' : 's') + ' already taken in class';
+  $('bd-count').textContent = n + ' photo' + (n === 1 ? '' : 's') + ' already taken in class' + (photoFull() ? '. ' + LIMIT_MSG : '');
+  $('b-bd-snap').disabled = photoFull();
   show('board');
 }
 $('b-bd-snap').onclick = function () { openCamera('end'); };
@@ -1416,6 +1424,8 @@ function showPhotos() {
     }
     d.appendChild(img); d.appendChild(row); box.appendChild(d);
   });
+  $('b-ph-more').disabled = photoFull();
+  $('b-ph-more').textContent = photoFull() ? LIMIT_MSG : 'Snap another photo';
   show('photos');
 }
 $('b-ph-send').onclick = function () { finishFlow(); };
@@ -1577,6 +1587,7 @@ function slideFrame() {
 }
 function slideSave(canvas, auto) {
   if (!S || S.finished) return Promise.resolve();
+  if (photoFull()) { slideFull(); return Promise.resolve(); }
   var atMs = S.recordedMs + (rec ? Date.now() - segStart : 0);
   var k = Math.min(1, THUMB_MAX / Math.max(canvas.width, canvas.height)), sm = document.createElement('canvas');
   sm.width = Math.round(canvas.width * k); sm.height = Math.round(canvas.height * k);
@@ -1596,12 +1607,21 @@ function slideSave(canvas, auto) {
 function slideSnap() {
   if (Date.now() - SL.last < 1000) return Promise.resolve();
   SL.last = Date.now();
-  return slideFrame().then(slideSave).then(function (t) { if (t) slideToast(t, false); pipDone(true); })
+  return slideFrame().then(slideSave).then(function (t) { if (t) { slideToast(t, false); pipDone(true); } })
     .catch(function () { pipDone(false); });
 }
 $('b-sl-now').onclick = function () { slideSnap(); };
+function slideFull() {
+  $('sl-toast').hidden = false; $('sl-toast-img').hidden = true;
+  $('sl-toast-t').textContent = 'Not saved. ' + LIMIT_MSG;
+  $('sl-toast-s').textContent = 'Recording keeps going.';
+  $('b-sl-undo').hidden = true;
+  clearTimeout(SL.toastT);
+  SL.toastT = setTimeout(function () { $('sl-toast').hidden = true; $('b-sl-undo').hidden = false; }, 8000);
+  pipDone(false);
+}
 function slideToast(t, keys) {
-  $('sl-toast').hidden = false;
+  $('sl-toast').hidden = false; $('b-sl-undo').hidden = false; $('sl-toast-img').hidden = false;
   $('sl-toast-img').src = t.src;
   $('sl-toast-t').textContent = '✓ Slide saved at ' + clock(t.atMs);
   $('sl-toast-s').textContent = keys ? 'Press ' + SL_MOD + ' 2 to go back to your slides' : '';
@@ -1651,7 +1671,7 @@ function slideSnapPip(v) {
   if (Date.now() - SL.last < 1000) return;
   SL.last = Date.now();
   var p = window.ImageCapture ? slideFrame() : Promise.resolve().then(function () { if (!v.videoWidth) throw new Error('no picture'); return frame(v, PHOTO_MAX); });
-  p.then(slideSave).then(function (t) { if (t) slideToast(t, false); pipDone(true); }).catch(function () { pipDone(false); });
+  p.then(slideSave).then(function (t) { if (t) { slideToast(t, false); pipDone(true); } }).catch(function () { pipDone(false); });
 }
 function pipDone(ok) {
   if (!SL.pip) return;
