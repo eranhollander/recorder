@@ -1481,6 +1481,8 @@ $('sl-tg').onclick = function () {
   slidesSetup();
 };
 function slidesBegin() {
+  // Back from Pause with a slide still showing Undo: start its timer again so it gets sent.
+  if (SL.lastPh) { clearTimeout(SL.toastT); SL.toastT = setTimeout(function () { $('sl-toast').hidden = true; slideKeep(); }, 6000); }
   if (SL.stream) return slidesShow();
   if (SL.state === 'none') SL.state = slidesWanted() ? 'ask' : 'hidden';
   slidesShow();
@@ -1573,24 +1575,8 @@ function slideFrame() {
   }
   return Promise.resolve().then(fromVideo);
 }
-// A tiny 16x9 grey copy, to tell "the same slide again" from a new one.
-function slideSig(c) {
-  var t = document.createElement('canvas'); t.width = 16; t.height = 9;
-  var x = t.getContext('2d'); x.drawImage(c, 0, 0, 16, 9);
-  var d = x.getImageData(0, 0, 16, 9).data, out = [];
-  for (var i = 0; i < d.length; i += 4) out.push((d[i] + d[i + 1] + d[i + 2]) / 3);
-  return out;
-}
-function sameSig(a, b) {
-  if (!a || !b || a.length !== b.length) return false;
-  var sum = 0; for (var i = 0; i < a.length; i++) sum += Math.abs(a[i] - b[i]);
-  return sum / a.length < 2;
-}
 function slideSave(canvas, auto) {
   if (!S || S.finished) return Promise.resolve();
-  var sig = slideSig(canvas);
-  if (auto && sameSig(sig, SL.lastSig)) return Promise.resolve('same');
-  SL.lastSig = sig;
   var atMs = S.recordedMs + (rec ? Date.now() - segStart : 0);
   var k = Math.min(1, THUMB_MAX / Math.max(canvas.width, canvas.height)), sm = document.createElement('canvas');
   sm.width = Math.round(canvas.width * k); sm.height = Math.round(canvas.height * k);
@@ -1631,7 +1617,6 @@ function slideKeep() {
 }
 $('b-sl-undo').onclick = function () {
   var ph = SL.lastPh; SL.lastPh = null; $('sl-toast').hidden = true; clearTimeout(SL.toastT);
-  SL.lastSig = null;
   if (ph && S && ph.recId === S.recId) dropPhoto(ph.n).then(function () { slidesCount(); snapLine(); });
 };
 
@@ -1688,7 +1673,6 @@ document.addEventListener('visibilitychange', function () {
     clearInterval(SL.bufTimer);
     var c = SL.buf; SL.buf = null;
     if (c) slideSave(c, true).then(function (t) {
-      if (t === 'same') { $('sl-toast').hidden = true; return; } // same slide as the last one saved: nothing new
       if (t) slideToast(t, true);
     }).catch(function () {});
   }
