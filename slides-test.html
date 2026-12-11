@@ -159,6 +159,8 @@ input.code:focus{outline:3px solid #9DB2F0;outline-offset:1px}
 .key{display:inline-flex;align-items:center;justify-content:center;min-width:44px;height:44px;padding:0 10px;border-radius:9px;background:var(--dink);color:var(--dark);font-weight:800;font-size:20px;box-shadow:0 3px 0 #8E8B84;flex-shrink:0}
 .keyrow{display:flex;align-items:center;gap:10px}
 .keyrow b{display:block;font-size:16px}
+@keyframes nudge{0%,100%{box-shadow:0 0 0 0 rgba(242,201,76,0)}30%{box-shadow:0 0 0 6px rgba(242,201,76,.9)}}.nudge{animation:nudge 1.2s ease 2}
+.sl-err{background:#3A2320;border:1px solid #7A3B33;color:#F2C9C2;border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.45}
 .sl-toast{background:#12301F;border-radius:14px;padding:12px 14px;display:flex;gap:12px;align-items:center}
 .sl-toast img{width:96px;height:54px;object-fit:contain;border-radius:6px;background:#000;flex-shrink:0}
 html:has(body.dark){background:var(--dark)}
@@ -294,13 +296,13 @@ html:has(body.dark){background:var(--dark)}
     <div id="sl-pip" class="sl">
       <button class="btn light" id="b-sl-float"><b>Show floating camera button</b><small>A small circle that stays on top of every tab and app</small></button>
       <div class="small center" id="sl-pip-on" hidden>The camera button is floating. Go to your slides and click it whenever a slide matters.</div>
-      <button class="btn ghost" id="b-sl-now" hidden>Save this slide now</button>
     </div>
     <div class="card sl" id="sl-keys" hidden>
       <div class="ttl">How to save a slide</div>
       <div class="keyrow"><span class="key sl-mod">⌘</span><span class="key">1</span><div><b>Save the slide</b><span class="small">Jumps here and saves the slide that was showing</span></div></div>
       <div class="keyrow"><span class="key sl-mod">⌘</span><span class="key">2</span><div><b>Back to your slides</b><span class="small">Then keep teaching</span></div></div>
-      <div class="small" style="line-height:1.5">Keep Teacher's Helper as the first tab and your slides as the second. Recording never stops while you switch.</div>
+      <div class="sl-err" id="sl-keys-err" role="alert" hidden></div>
+      <div class="small" style="line-height:1.5">Slides in another app, like PowerPoint? Click Safari in the Dock (or <span class="sl-mod">⌘</span>Tab to Safari) to save the slide. Keep Teacher's Helper as the first tab. Recording never stops while you switch.</div>
     </div>
     <div class="small center" id="sl-count"></div>
   </div>
@@ -1202,6 +1204,8 @@ function camPermission() {
 }
 function camSetup() {
   slidesSetup();
+  // Laptop or desktop: pictures come from the slides, not a camera. No camera card, button or end-of-class photo step.
+  if (slidesSupported()) { CAM_MODE = 'off'; CAM_CHECKED = true; $('cam-card').hidden = true; return; }
   $('cam-card').hidden = false;
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return camShow('off', 'This browser has no camera access');
   if (LS.get('cam') === 'end') return camShow('end');
@@ -1504,19 +1508,17 @@ function slidesShow() {
   $('sl-off').hidden = st !== 'skip' || live;
   $('sl-on').hidden = !live;
   if (st === 'ask') {
-    $('sl-share-b').textContent = SL_TABS ? 'Choose slides tab' : 'Choose window';
+    $('sl-share-b').textContent = 'Choose your screen';
     $('sl-ask-p').textContent = SL_TABS
-      ? 'Pick the tab with your slides. We only save a slide when you tell us to. Recording keeps going.'
+      ? 'Pick Entire Screen: it works for PowerPoint, Keynote, Google Slides, even a full-screen slideshow. We only save a slide when you click the camera button. Recording keeps going.'
       : SL_PIP_OK ? 'Pick the window with your slides. We only save a slide when you tell us to. Recording keeps going.'
-      : 'Safari shares a whole window. Pick this window and keep your slides in the next tab. Recording keeps going.';
+      : 'Pick Entire Screen when Safari asks: it works for PowerPoint, Keynote, Google Slides, even a full-screen slideshow. Recording keeps going.';
   }
   if (!live) return;
-  var tab = SL.track && SL.track.getSettings && SL.track.getSettings().displaySurface === 'browser';
   $('sl-pip').hidden = !SL_PIP_OK;
   $('sl-keys').hidden = SL_PIP_OK;
   $('b-sl-float').hidden = !!SL.pip;
   $('sl-pip-on').hidden = !SL.pip;
-  $('b-sl-now').hidden = !tab; // only a shared tab can be saved from here; a shared window would show this page
   document.querySelectorAll('.sl-mod').forEach(function (k) { k.textContent = SL_MOD; });
   var surf = SL.track && SL.track.getSettings && SL.track.getSettings().displaySurface;
   $('sl-label').textContent = surf === 'monitor' ? 'Your whole screen' : surf === 'window' ? 'Your slides window' : 'Your slides tab';
@@ -1525,7 +1527,6 @@ function slidesShow() {
 function slidesCount() {
   var n = ((S && S.thumbs) || []).filter(function (t) { return t.slide; }).length;
   $('sl-count').textContent = n ? n + ' slide' + (n === 1 ? '' : 's') + ' saved so far' : '';
-  if (SL.pip) { var c = SL.pip.document.getElementById('n'); if (c) c.textContent = n; }
 }
 $('b-sl-skip').onclick = function () { SL.state = 'skip'; $('sl-off-t').textContent = 'Recording without slides.'; slidesShow(); };
 $('b-sl-add').onclick = function () { SL.state = 'ask'; slidesShow(); };
@@ -1535,7 +1536,8 @@ function slidesShare() {
   var opts = { video: { frameRate: { ideal: 5, max: 10 } }, audio: false, selfBrowserSurface: 'exclude', surfaceSwitching: 'include', preferCurrentTab: false };
   var ctl = null;
   if (SL_TABS) { try { ctl = new CaptureController(); opts.controller = ctl; } catch (e) { ctl = null; } }
-  if (SL_TABS) opts.video.displaySurface = 'browser';
+  // Open the picker on Entire Screen: it works for a tab, the PowerPoint or Keynote app, and a full-screen slideshow.
+  if (SL_TABS) opts.video.displaySurface = 'monitor';
   navigator.mediaDevices.getDisplayMedia(opts).then(function (st) {
     // Stay on this page so she can turn on the floating button (Chrome otherwise jumps to the shared tab).
     if (ctl) { try { ctl.setFocusBehavior('no-focus-change'); } catch (e) {} }
@@ -1548,6 +1550,7 @@ function slidesShare() {
       SL.state = 'skip'; $('sl-off-t').textContent = 'Your slides stopped sharing.';
       slidesShow();
     });
+    slWorkerStart(SL.track);
     var v = $('sl-video'); v.srcObject = st;
     var pl = v.play(); if (pl && pl.catch) pl.catch(function () {});
     slidesShow();
@@ -1559,7 +1562,8 @@ function slidesShare() {
 // keepState: only the stream changes (Change), so the floating button stays open.
 function slidesStop(keepState) {
   if (SL.stream) SL.stream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} });
-  SL.stream = null; SL.track = null; SL.buf = null; clearInterval(SL.bufTimer);
+  SL.stream = null; SL.track = null; SL.buf = null; clearInterval(SL.bufTimer); SL.isAway = false;
+  slWorkerStop();
   var v = $('sl-video'); if (v) v.srcObject = null;
   if (!keepState && SL.pip) { try { SL.pip.close(); } catch (e) {} SL.pip = null; }
 }
@@ -1611,7 +1615,6 @@ function slideSnap() {
   return slideFrame().then(slideSave).then(function (t) { if (t) { slideToast(t, false); pipDone(true); } })
     .catch(function () { pipDone(false); });
 }
-$('b-sl-now').onclick = function () { slideSnap(); };
 function slideFull() {
   slideKeep(); // the slide still showing Undo is kept before this message replaces it
   $('sl-toast').hidden = false; $('sl-toast-img').hidden = true;
@@ -1644,22 +1647,20 @@ $('b-sl-undo').onclick = function () {
 
 // The floating camera button (Chrome, Edge, Firefox 151+). Opening it needs its own click.
 var PIP_CSS = 'html,body{margin:0;height:100%;background:#121413;font-family:Inter,system-ui,-apple-system,sans-serif;color:#B9B6AE;overflow:hidden}' +
-  'body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}' +
-  'button{width:56px;height:56px;border-radius:50%;border:2px solid #F2F0EA;background:#F2F0EA;color:#121413;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;transition:transform .08s}' +
+  'body{display:flex;align-items:center;justify-content:center}' +
+  'button{width:40px;height:40px;border-radius:50%;border:2px solid #F2F0EA;background:#F2F0EA;color:#121413;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;transition:transform .08s}' +
   'button:active{transform:scale(.92)}button.ok{background:#E3F4E8;border-color:#2E8B4E;color:#1D6236}button.bad{background:#FBE3E0;border-color:#C8342A}' +
-  '.c{display:flex;align-items:center;gap:5px;font-size:12px;font-variant-numeric:tabular-nums}.c:before{content:"";width:7px;height:7px;border-radius:50%;background:#E5534B}' +
   'video{position:absolute;width:2px;height:2px;opacity:.01;pointer-events:none;left:0;top:0}';
-var CAM_SVG = '<svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
-var OK_SVG = '<svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>';
+var CAM_SVG = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+var OK_SVG = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>';
 $('b-sl-float').onclick = function () {
   if (!SL_PIP_OK || SL.pip) return;
-  documentPictureInPicture.requestWindow({ width: 96, height: 112 }).then(function (w) {
+  documentPictureInPicture.requestWindow({ width: 64, height: 56 }).then(function (w) {
     SL.pip = w;
     var d = w.document, st = d.createElement('style'); st.textContent = PIP_CSS; d.head.appendChild(st);
     d.title = 'Save slide';
     var b = d.createElement('button'); b.id = 'b'; b.setAttribute('aria-label', 'Save this slide'); b.title = 'Save this slide'; b.innerHTML = CAM_SVG;
-    var c = d.createElement('div'); c.className = 'c'; c.innerHTML = '<span id="n">0</span>';
-    d.body.appendChild(b); d.body.appendChild(c);
+    d.body.appendChild(b);
     // A tiny copy of the live picture lives in the floating window, which is always visible, so it keeps
     // getting new frames even when this tab is in the background (Firefox has no ImageCapture).
     var v = d.createElement('video'); v.muted = true; v.playsInline = true; v.autoplay = true; v.srcObject = SL.stream; d.body.appendChild(v);
@@ -1682,23 +1683,107 @@ function pipDone(ok) {
   setTimeout(function () { b.className = ''; b.innerHTML = CAM_SVG; }, 900);
 }
 
-// Safari: Cmd+1 brings this tab forward. While it's in the background we keep the latest frame of the shared
-// window, so the slide that was showing is saved, not this page.
-document.addEventListener('visibilitychange', function () {
-  if (SL_PIP_OK || !SL.stream || !S || S.finished) return;
-  if (document.visibilityState === 'hidden') {
+// Safari: Cmd+1 brings this tab forward. Safari stops drawing a hidden tab, so a <video> here can't hold the slide.
+// Instead a worker reads the shared window's frames (it keeps running while the tab is hidden) and keeps the last
+// few; on return we ask for the newest frame that arrived while this tab was hidden = the slide that was showing.
+var SLW_SRC = [
+  'var ring = [], reader = null, last = 0;',
+  'onmessage = function (e) {',
+  '  var d = e.data;',
+  '  if (d.track) {',
+  '    if (typeof MediaStreamTrackProcessor !== "function") { postMessage({ ok: false, why: "no processor" }); return; }',
+  '    try { reader = new MediaStreamTrackProcessor({ track: d.track }).readable.getReader(); } catch (x) { postMessage({ ok: false, why: String(x) }); return; }',
+  '    postMessage({ ok: true });',
+  '    (function pump() {',
+  '      reader.read().then(function (r) {',
+  '        if (r.done) return;',
+  '        var f = r.value, t = Date.now();',
+  '        if (t - last < 250) { f.close(); return pump(); }',
+  '        last = t;',
+  '        createImageBitmap(f).then(function (bm) {',
+  '          f.close(); ring.push({ t: t, bm: bm });',
+  '          while (ring.length > 8) ring.shift().bm.close();',
+  '        }, function () { f.close(); });',
+  '        pump();',
+  '      }, function () {});',
+  '    })();',
+  '  } else if (d.ask) {',
+  '    var pick = null;',
+  '    for (var i = ring.length - 1; i >= 0; i--) { if (ring[i].t > d.from && ring[i].t <= d.to) { pick = ring[i]; break; } }',
+  '    if (!pick) { postMessage({ id: d.ask, bm: null, n: ring.length }); return; }',
+  '    createImageBitmap(pick.bm).then(function (c) { postMessage({ id: d.ask, bm: c }, [c]); }, function () { postMessage({ id: d.ask, bm: null }); });',
+  '  } else if (d.stop) { try { reader && reader.cancel(); } catch (x) {} ring.forEach(function (r) { r.bm.close(); }); ring = []; close(); }',
+  '};'
+].join('\n');
+var SLW = { w: null, ok: false, hiddenAt: 0, asks: {}, n: 0 };
+function slWorkerStart(track) {
+  slWorkerStop();
+  if (SL_PIP_OK || !window.Worker) return;
+  try {
+    var w = new Worker(URL.createObjectURL(new Blob([SLW_SRC], { type: 'text/javascript' })));
+    var tr = track.clone();
+    w.onmessage = function (e) {
+      var d = e.data;
+      if ('ok' in d) { SLW.ok = d.ok; if (!d.ok) { try { tr.stop(); } catch (x) {} } return; }
+      var cb = SLW.asks[d.id]; delete SLW.asks[d.id]; if (cb) cb(d.bm);
+    };
+    w.postMessage({ track: tr }, [tr]);
+    SLW.w = w;
+  } catch (e) { SLW.w = null; SLW.ok = false; }
+}
+function slWorkerStop() { if (SLW.w) { try { SLW.w.postMessage({ stop: true }); } catch (e) {} } SLW.w = null; SLW.ok = false; SLW.asks = {}; }
+function slWorkerFrame(from, to) {
+  return new Promise(function (res) {
+    if (!SLW.w || !SLW.ok) return res(null);
+    var id = ++SLW.n; SLW.asks[id] = function (bm) {
+      if (!bm) return res(null);
+      var k = Math.min(1, PHOTO_MAX / Math.max(bm.width, bm.height)), c = document.createElement('canvas');
+      c.width = Math.round(bm.width * k); c.height = Math.round(bm.height * k);
+      c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height); if (bm.close) bm.close();
+      res(c);
+    };
+    setTimeout(function () { if (SLW.asks[id]) { delete SLW.asks[id]; res(null); } }, 1500);
+    SLW.w.postMessage({ ask: id, from: from, to: to });
+  });
+}
+function slKeysErr(msg) {
+  var el = $('sl-keys-err'); if (!el) return;
+  el.textContent = msg || ''; el.hidden = !msg;
+  clearTimeout(slKeysErr.t); if (msg) slKeysErr.t = setTimeout(function () { el.hidden = true; }, 12000);
+}
+// "Away" = this tab hidden (Cmd+2) or Safari not the front app (she clicked PowerPoint). "Back" = Cmd+1, clicking Safari
+// in the Dock, or Cmd+Tab to Safari. Visibility and focus both fire on a tab switch: only the first one counts.
+function slAwayBack(away) {
+  if (SL_PIP_OK || !S || S.finished) return;
+  // Slides never connected and she comes back (likely Cmd+1): point at the one step she missed.
+  if (!SL.stream) {
+    if (!away && SL.state === 'ask') { var a = $('sl-ask'); if (a && !a.hidden) { a.classList.remove('nudge'); void a.offsetWidth; a.classList.add('nudge'); a.scrollIntoView({ block: 'center' }); $('sl-ask-t').textContent = 'Connect your slides first'; } }
+    return;
+  }
+  if (away === !!SL.isAway) return;
+  SL.isAway = away;
+  if (away) {
+    SLW.hiddenAt = Date.now();
     SL.buf = null; clearInterval(SL.bufTimer);
+    if (SLW.ok) return;
+    // Old way, only if the worker can't run here: keep frames from the <video> (Safari may pause it).
     var keep = function () { slideFrame().then(function (c) { SL.buf = c; SL.bufAt = Date.now(); }).catch(function () {}); };
     setTimeout(keep, 300);
     SL.bufTimer = setInterval(keep, 700);
   } else {
     clearInterval(SL.bufTimer);
-    var c = SL.buf; SL.buf = null;
-    if (c) slideSave(c, true).then(function (t) {
-      if (t) slideToast(t, true);
-    }).catch(function () {});
+    var back = Date.now(), gone = back - SLW.hiddenAt, buf = SL.buf; SL.buf = null;
+    if (gone < 400) return; // a flicker, not a visit to the slides
+    (SLW.ok ? slWorkerFrame(SLW.hiddenAt + 150, back) : Promise.resolve(buf)).then(function (c) {
+      if (!c) { slKeysErr("Couldn't save that slide: Safari didn't give us a picture of it. Your recording is fine."); return; }
+      slKeysErr('');
+      return slideSave(c, true).then(function (t) { if (t) slideToast(t, true); });
+    }).catch(function () { slKeysErr("Couldn't save that slide. Your recording is fine."); });
   }
-});
+}
+document.addEventListener('visibilitychange', function () { slAwayBack(document.visibilityState === 'hidden'); });
+window.addEventListener('blur', function () { if (!SL_PIP_OK) setTimeout(function () { if (!document.hasFocus()) slAwayBack(true); }, 150); });
+window.addEventListener('focus', function () { if (document.visibilityState === 'visible') slAwayBack(false); });
 
 /* ===== Upload queue ===== */
 var running = null, again = false, retryTimer = 0, failCount = 0;
