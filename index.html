@@ -146,6 +146,35 @@ input.code:focus{outline:3px solid #9DB2F0;outline-offset:1px}
 .thumb .tl{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:13px;font-weight:600}
 .thumb button{background:none;border:none;color:#FFB4AB;font-size:13px;font-weight:600;min-height:32px;padding:0 2px}
 .thumb .sent{color:var(--dmute);font-size:12px;font-weight:500}
+
+/* Live class notes (Dec 11) */
+.lcn-btn{min-height:52px;font-size:16px}
+.lcn-btn.on{border-color:#8FA8F0;background:#1F2A44}
+.lcn{display:flex;flex-direction:column;gap:12px;border:1.5px solid #8FA8F0}
+.lcn[hidden]{display:none}
+.lcn-title{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:700}
+.lcn-dot{width:10px;height:10px;border-radius:50%;background:#7FD6A0;flex-shrink:0}
+.lcn-dot.off{background:#8A8F8C}
+.lcn-stats{display:flex;gap:10px}.lcn-stats>div{flex:1;background:rgba(255,255,255,.06);border-radius:10px;padding:8px 12px}
+.lcn-stats b{display:block;font-size:20px}.lcn-stats small{color:var(--dmute);font-size:13px}
+.lcn-row{display:flex;gap:10px}.lcn-row .btn{min-height:46px;font-size:15px}
+#lcn-stop.red{border-color:#E0786F;color:#F2A59E}
+.lcn-lbl{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--dmute);margin-bottom:-4px}
+.lcn-seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:rgba(255,255,255,.06);border-radius:12px;padding:4px}
+.lcn-seg button{min-height:40px;border:0;border-radius:9px;background:transparent;color:inherit;font:inherit;font-size:14px;cursor:pointer}
+.lcn-seg button.on{background:#2E3A5C;color:#C9D6FF;font-weight:700}
+.lcn-seg button:disabled{opacity:.6;cursor:default}
+.lcn-sw{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px;width:100%;border:0;border-bottom:1px solid rgba(255,255,255,.1);background:none;color:inherit;font:inherit;font-size:15px;text-align:left;padding:0;cursor:pointer}
+.lcn-sw i{flex:none;width:44px;height:26px;border-radius:13px;background:#4A4F4C;position:relative;transition:background .15s}
+.lcn-sw i::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .15s}
+.lcn-sw[aria-checked="true"] i{background:#8FA8F0}.lcn-sw[aria-checked="true"] i::after{transform:translateX(18px)}
+.lcn-sws{border-top:1px solid rgba(255,255,255,.1)}
+.lcn-notes{list-style:none;margin:0;padding:0;max-height:300px;overflow-y:auto;display:flex;flex-direction:column;gap:6px}
+.lcn-notes li{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.06);border-radius:10px;padding:8px 10px}
+.lcn-notes li>div{flex:1;min-width:0}.lcn-notes small{color:var(--dmute);font-size:12px;display:block}
+.lcn-notes span{font-size:15px;overflow-wrap:anywhere}.lcn-notes li.hid span{text-decoration:line-through;color:var(--dmute)}
+.lcn-notes button{flex:none;min-height:34px;padding:0 12px;border-radius:9px;border:1px solid rgba(255,255,255,.25);background:none;color:inherit;font:inherit;font-size:14px;cursor:pointer}
+.lcn-links{display:flex;flex-wrap:wrap;gap:4px 18px}.lcn-links button{border:0;background:none;color:#A9BCF5;font:inherit;font-size:15px;min-height:36px;padding:0;cursor:pointer}
 </style>
 </head>
 <body>
@@ -255,6 +284,37 @@ input.code:focus{outline:3px solid #9DB2F0;outline-offset:1px}
     <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#B9B6AE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
     <div style="font-size:14px;color:#D4D1C9;line-height:1.4">Photos: we'll ask when you tap Stop, so the recording isn't cut.</div>
   </div>
+  <!-- Live class notes (Dec 11): students write notes together on one board while you teach -->
+  <button class="btn ghost lcn-btn" id="b-lcn" type="button">
+    <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg>
+    <span id="b-lcn-t">Live class notes</span>
+  </button>
+  <section class="card lcn" id="lcn" hidden aria-label="Live class notes">
+    <div class="lcn-title"><span class="lcn-dot" id="lcn-dot"></span><span id="lcn-head">Live class notes is on</span></div>
+    <div class="lcn-stats"><div><b id="lcn-joined">0 of 0</b><small>students joined</small></div><div><b id="lcn-notes">0</b><small>notes so far</small></div></div>
+    <div class="small" id="lcn-sub">Students open it from their lesson page: Notes activity.</div>
+    <div class="small" id="lcn-err" role="alert" style="color:#F5C36B"></div>
+    <button class="btn lcn-open" id="lcn-open" type="button">Open the board</button>
+    <div class="lcn-lbl">Class screen shows</div>
+    <div class="lcn-seg" id="lcn-seg" role="group" aria-label="Class screen shows">
+      <button type="button" data-s="new">Newest</button><button type="button" data-s="top">Most liked</button><button type="button" data-s="sure">Question marks</button><button type="button" data-s="themes">Themes</button>
+    </div>
+    <div class="lcn-links" id="lcn-regroup-row" hidden><button type="button" id="lcn-regroup">Regroup with the newest notes</button></div>
+    <div class="small" id="lcn-note" role="status"></div>
+    <div class="lcn-sws">
+      <button type="button" class="lcn-sw" role="switch" data-k="anon" aria-checked="false"><span>Hide names from students</span><i aria-hidden="true"></i></button>
+      <button type="button" class="lcn-sw" role="switch" data-k="react" aria-checked="true"><span>Allow reactions</span><i aria-hidden="true"></i></button>
+      <button type="button" class="lcn-sw" role="switch" data-k="copy" aria-checked="false"><span>Allow copying notes</span><i aria-hidden="true"></i></button>
+    </div>
+    <div class="lcn-row">
+      <button class="btn ghost" id="lcn-stop" type="button">Stop new notes</button>
+      <button class="btn ghost" id="lcn-close" type="button">Close</button>
+    </div>
+    <div class="lcn-lbl" id="lcn-nlbl">Notes · newest first</div>
+    <ul class="lcn-notes" id="lcn-list"></ul>
+    <div class="lcn-links"><button type="button" id="lcn-captured" hidden>What the class captured</button>
+    </div>
+  </section>
   <div class="small center" style="line-height:1.5">Leave this screen open on your desk.<br>It won't go to sleep.</div>
   <button class="stop" id="b-stop">Stop</button>
 </section>
@@ -772,6 +832,110 @@ $('b-start').onclick = function () {
     $('ready-err').textContent = e && e.name === 'NotAllowedError' ? 'The mic is blocked. Allow the microphone for this site in your browser.' : "Couldn't start recording: " + (e && e.message || e);
   });
 };
+/* ===== Live class notes (Dec 11) =====
+   A button on the Recording screen starts the class's live notes board; the panel shows who joined and how many notes,
+   with Stop new notes / Allow new notes and Open the board (the teacher's view, in a new tab). Server: action 'board'. */
+var LCN = { board: undefined, open: false, busy: false, op: '', timer: 0, cls: '' };
+// op: status | start | stop | reopen | set (switches / class screen) | hide (a note) | themes (group). set + hide show at once.
+function lcnCall(op, extra) {
+  if (!S || !ME || !ME.token) return Promise.resolve();
+  if (LCN.cls !== S.classId) { LCN.cls = S.classId; LCN.board = undefined; LCN.open = false; }
+  var quiet = op === 'status' || op === 'set' || op === 'hide';
+  if (!quiet) { LCN.busy = true; LCN.op = op; $('lcn-err').textContent = ''; $('lcn-note').textContent = ''; lcnPaint(); }
+  var body = { action: 'board', token: ME.token, op: op, classId: S.classId };
+  for (var k in (extra || {})) body[k] = extra[k];
+  return api(body).then(function (j) {
+    LCN.board = j.board || null;
+    if (j.note === 'TOO_FEW_NOTES') $('lcn-note').textContent = 'Themes need a few more notes first.';
+    else if (j.note === 'THEMES_FAILED') $('lcn-note').textContent = "Couldn't group the notes just now. Try again in a minute.";
+  }).catch(function (e) {
+    if (LCN.board === undefined) LCN.board = null;
+    if (op !== 'status') $('lcn-err').textContent = e.code === 'NOTES_NOT_SET_UP' ? "Live class notes isn't set up yet." : "Couldn't reach Teacher's Helper. Try again.";
+    if (quiet && op !== 'status') return lcnCall('status'); // put the switches back to what the server has
+  }).then(function () { LCN.busy = false; LCN.op = ''; lcnPaint(); });
+}
+function lcnSet(set) {
+  var b = LCN.board; if (!b) return;
+  b.settings = b.settings || {};
+  for (var k in set) b.settings[k] = set[k];
+  lcnPaint(); lcnCall('set', { set: set });
+}
+function lcnPaint() {
+  var b = LCN.board, btn = $('b-lcn');
+  btn.disabled = LCN.busy || LCN.board === undefined;
+  btn.classList.toggle('on', !!b);
+  $('b-lcn-t').textContent = !b ? (LCN.busy ? 'Starting…' : 'Live class notes') : b.open ? 'Live class notes · ' + b.joined + ' joined' : 'Live class notes · new notes stopped';
+  btn.hidden = !!(b && LCN.open);
+  $('lcn').hidden = !(b && LCN.open);
+  if (!b) return;
+  $('lcn-dot').className = 'lcn-dot' + (b.open ? '' : ' off');
+  $('lcn-head').textContent = b.open ? 'Live class notes is on' : 'New notes stopped';
+  $('lcn-joined').textContent = b.joined + ' of ' + b.students;
+  $('lcn-notes').textContent = b.notes;
+  $('lcn-sub').textContent = b.open ? 'Students open it from their lesson page: Notes activity.' : 'Students can still read the notes.';
+  $('lcn-stop').textContent = b.open ? 'Stop new notes' : 'Allow new notes';
+  $('lcn-stop').className = 'btn ghost' + (b.open ? ' red' : '');
+  $('lcn-stop').disabled = $('lcn-open').disabled = LCN.busy;
+  var st = b.settings || { anon: false, react: true, copy: false, screen: 'new' };
+  Array.prototype.forEach.call($('lcn-seg').children, function (x) {
+    var on = st.screen === x.dataset.s;
+    x.className = on ? 'on' : ''; x.setAttribute('aria-pressed', on); x.disabled = LCN.busy;
+    if (x.dataset.s === 'themes') x.textContent = LCN.op === 'themes' ? 'Grouping…' : 'Themes';
+  });
+  $('lcn-regroup-row').hidden = !(b.themesAt && st.screen === 'themes');
+  $('lcn-regroup').disabled = LCN.busy;
+  document.querySelectorAll('.lcn-sw').forEach(function (x) { x.setAttribute('aria-checked', !!st[x.dataset.k]); });
+  $('lcn-captured').hidden = b.open;
+  var list = $('lcn-list'), rec = b.recent || [];
+  list.innerHTML = '';
+  $('lcn-nlbl').textContent = rec.length ? 'Notes · newest first' : 'Notes';
+  if (!rec.length) { var li0 = document.createElement('li'); li0.innerHTML = '<div><small>No notes yet.</small></div>'; list.appendChild(li0); }
+  rec.forEach(function (n) {
+    var li = document.createElement('li'); li.className = n.hidden ? 'hid' : '';
+    var d = document.createElement('div'), sm = document.createElement('small'), sp = document.createElement('span'), bt = document.createElement('button');
+    sm.textContent = (n.name || 'Student') + (n.hidden ? ' · hidden from students' : '');
+    sp.textContent = n.body;
+    bt.type = 'button'; bt.textContent = n.hidden ? 'Unhide' : 'Hide';
+    bt.onclick = function () { n.hidden = !n.hidden; lcnPaint(); lcnCall('hide', { noteId: n.id, hidden: n.hidden }); };
+    d.appendChild(sm); d.appendChild(sp); li.appendChild(d); li.appendChild(bt); list.appendChild(li);
+  });
+}
+Array.prototype.forEach.call($('lcn-seg').children, function (x) {
+  x.onclick = function () {
+    var b = LCN.board; if (!b) return;
+    if (x.dataset.s === 'themes' && !b.themesAt) { lcnCall('themes'); return; } // first time: group the notes (AI), then show
+    lcnSet({ screen: x.dataset.s });
+  };
+});
+$('lcn-regroup').onclick = function () { lcnCall('themes'); };
+document.querySelectorAll('.lcn-sw').forEach(function (x) {
+  x.onclick = function () { var o = {}; o[x.dataset.k] = x.getAttribute('aria-checked') !== 'true'; lcnSet(o); };
+});
+$('b-lcn').onclick = function () {
+  if (LCN.board) { LCN.open = true; lcnPaint(); lcnCall('status'); return; }
+  LCN.open = true; lcnCall('start');
+};
+$('lcn-close').onclick = function () { LCN.open = false; lcnPaint(); };
+$('lcn-stop').onclick = function () { lcnCall(LCN.board && LCN.board.open ? 'stop' : 'reopen'); };
+$('lcn-open').onclick = function () { lcnOpen('board'); };
+$('lcn-captured').onclick = function () { lcnOpen('captured'); };
+function lcnOpen(page) {
+  // Open the tab now (a tab opened after waiting for the server is blocked as a pop-up), then send it to the board.
+  var w = window.open('', '_blank');
+  if (w) try { w.document.body.innerHTML = '<p style="font:16px system-ui;padding:24px;color:#5B6470">Opening live class notes…</p>'; } catch (e) {}
+  api({ action: 'board', token: ME.token, op: 'link', classId: S.classId, page: page }).then(function (j) {
+    if (w) w.location.href = j.url; else window.open(j.url, '_blank');
+  }).catch(function () { if (w) try { w.close(); } catch (e) {} $('lcn-err').textContent = "Couldn't open the board. Try again."; });
+}
+function lcnWatch() {
+  lcnPaint();
+  if (LCN.cls !== (S && S.classId) || LCN.board === undefined) lcnCall('status');
+  clearInterval(LCN.timer);
+  LCN.timer = setInterval(function () {
+    if (CUR !== 'rec') { clearInterval(LCN.timer); return; }
+    if (!document.hidden && LCN.board && !LCN.busy) lcnCall('status');
+  }, 15000);
+}
 function beginRecording() {
   S.paused = false; putSession(S);
   $('r-class').textContent = S.className; $('c-class').textContent = S.className;
@@ -779,6 +943,7 @@ function beginRecording() {
   $('b-snap').hidden = CAM_MODE !== 'live';
   $('r-camnote').hidden = CAM_MODE !== 'end';
   show('rec');
+  lcnWatch();
   keepAwake();
   newSegment();
   clearInterval(tick);
