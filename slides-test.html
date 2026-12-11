@@ -1765,8 +1765,7 @@ function slAwayBack(away) {
   if (away) {
     SLW.hiddenAt = Date.now();
     SL.buf = null; clearInterval(SL.bufTimer);
-    if (SLW.ok) return;
-    // Old way, only if the worker can't run here: keep frames from the <video> (Safari may pause it).
+    // Also keep frames from the <video> (the way that worked in Eran's Safari test), in case the worker has none.
     var keep = function () { slideFrame().then(function (c) { SL.buf = c; SL.bufAt = Date.now(); }).catch(function () {}); };
     setTimeout(keep, 300);
     SL.bufTimer = setInterval(keep, 700);
@@ -1774,7 +1773,8 @@ function slAwayBack(away) {
     clearInterval(SL.bufTimer);
     var back = Date.now(), gone = back - SLW.hiddenAt, buf = SL.buf; SL.buf = null;
     if (gone < 400) return; // a flicker, not a visit to the slides
-    (SLW.ok ? slWorkerFrame(SLW.hiddenAt + 150, back) : Promise.resolve(buf)).then(function (c) {
+    (SLW.ok ? slWorkerFrame(SLW.hiddenAt + 150, back) : Promise.resolve(null)).then(function (c) {
+      c = c || buf;
       if (!c) { slKeysErr("Couldn't save that slide: Safari didn't give us a picture of it. Your recording is fine."); return; }
       slKeysErr('');
       return slideSave(c, true).then(function (t) { if (t) slideToast(t, true); });
