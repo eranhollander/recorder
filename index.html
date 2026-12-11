@@ -172,7 +172,7 @@ input.code:focus{outline:3px solid #9DB2F0;outline-offset:1px}
 .lcn-notes{list-style:none;margin:0;padding:0;max-height:300px;overflow-y:auto;display:flex;flex-direction:column;gap:6px}
 .lcn-notes li{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.06);border-radius:10px;padding:8px 10px}
 .lcn-notes li>div{flex:1;min-width:0}.lcn-notes small{color:var(--dmute);font-size:12px;display:block}
-.lcn-notes span{font-size:15px;overflow-wrap:anywhere}.lcn-notes li.hid span{text-decoration:line-through;color:var(--dmute)}
+.lcn-notes span{font-size:15px;overflow-wrap:anywhere;unicode-bidi:plaintext;text-align:start;display:block}.lcn-notes li.hid span{text-decoration:line-through;color:var(--dmute)}
 .lcn-notes button{flex:none;min-height:34px;padding:0 12px;border-radius:9px;border:1px solid rgba(255,255,255,.25);background:none;color:inherit;font:inherit;font-size:14px;cursor:pointer}
 .lcn-links{display:flex;flex-wrap:wrap;gap:4px 18px}.lcn-links button{border:0;background:none;color:#A9BCF5;font:inherit;font-size:15px;min-height:36px;padding:0;cursor:pointer}
 </style>
@@ -894,7 +894,7 @@ function lcnPaint() {
     var li = document.createElement('li'); li.className = n.hidden ? 'hid' : '';
     var d = document.createElement('div'), sm = document.createElement('small'), sp = document.createElement('span'), bt = document.createElement('button');
     sm.textContent = (n.name || 'Student') + (n.hidden ? ' · hidden from students' : '');
-    sp.textContent = n.body;
+    sp.textContent = n.body; sp.dir = 'auto';
     bt.type = 'button'; bt.textContent = n.hidden ? 'Unhide' : 'Hide';
     bt.onclick = function () { n.hidden = !n.hidden; lcnPaint(); lcnCall('hide', { noteId: n.id, hidden: n.hidden }); };
     d.appendChild(sm); d.appendChild(sp); li.appendChild(d); li.appendChild(bt); list.appendChild(li);
