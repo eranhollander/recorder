@@ -53,6 +53,16 @@ p{margin:0;font-size:16px;line-height:1.5;color:var(--mute)}
 .dark .btn.ghost{color:var(--dink);border-color:#4A4E4B}
 .btn.light{background:var(--dink);color:var(--dark);flex-direction:column;gap:2px;min-height:64px}
 .btn.light small{font-size:13px;font-weight:500;color:#3F4650}
+.rf{position:fixed;inset:0;z-index:50;background:rgba(18,20,19,.62);display:flex;align-items:center;justify-content:center;padding:20px}
+.rf[hidden]{display:none}
+.rf-box{background:#fff;color:var(--ink);border-radius:20px;max-width:440px;width:100%;padding:28px 22px 18px;display:flex;flex-direction:column;gap:12px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.rf-ico{width:64px;height:64px;border-radius:50%;background:#FDECEA;color:var(--red);display:flex;align-items:center;justify-content:center;margin:0 auto 2px}
+.rf-box h2{margin:0;font-size:24px;font-weight:800;line-height:1.25}
+.rf-box p{font-size:17px;color:#2F343C}
+.rf-box .rf-strong{font-weight:700;color:var(--red);font-size:16px}
+.rf-box .small{color:var(--mute);font-size:13px}
+.rf-box .btn{margin-top:4px}
+.rf-box .btn.ghost{color:var(--ink);border-color:#D5D9DF}
 .btn.rec{min-height:72px;border-radius:36px;background:var(--red);font-weight:800;font-size:19px}
 .btn.rec:before{content:"";width:18px;height:18px;border-radius:50%;background:#fff}
 .btn.link{background:none;color:var(--mute);min-height:48px;font-weight:600;font-size:16px}
@@ -251,6 +261,19 @@ input.code:focus{outline:3px solid #9DB2F0;outline-offset:1px}
   <div class="err" id="ready-err" role="alert"></div>
   <button class="btn rec grow" id="b-start">Start recording</button>
 </section>
+
+<!-- "Recording couldn't start" (Eran, Dec 12) -->
+<div class="rf" id="rf" hidden>
+  <div class="rf-box" role="alertdialog" aria-modal="true" aria-labelledby="rf-title" aria-describedby="rf-how">
+    <div class="rf-ico" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v4"/><path d="M3 3l18 18"/></svg></div>
+    <h2 id="rf-title">Recording couldn't start</h2>
+    <p id="rf-how"></p>
+    <p class="rf-strong">Nothing is being recorded. Live class notes won't start until recording works.</p>
+    <div class="small" id="rf-tech"></div>
+    <button class="btn" id="rf-try">Try again</button>
+    <button class="btn ghost" id="rf-ok">OK</button>
+  </div>
+</div>
 
 <!-- Recording -->
 <section class="screen big" id="s-rec">
@@ -819,9 +842,11 @@ $('b-start').onclick = function () {
   if (!window.MediaRecorder) { $('ready-err').textContent = "This browser can't record. Please use Chrome."; return; }
   var c = ME.classes.filter(function (x) { return x.id === SEL; })[0];
   LS.set('class', SEL);
+  var fresh = null;
   (CAM_CHECK || Promise.resolve()).then(openMic).then(function () {
+    if (!micLive()) throw Object.assign(new Error('No microphone is recording.'), { name: 'NotFoundError' });
     var now = new Date();
-    S = {
+    fresh = S = {
       recId: 'rec-' + now.toISOString().slice(0, 10).replace(/-/g, '') + '-' + Math.random().toString(36).slice(2, 10),
       classId: c.id, className: c.name,
       startedAt: now.toISOString(), recordedMs: 0, nextSeq: 0, parts: 0, startSent: false,
@@ -829,9 +854,37 @@ $('b-start').onclick = function () {
     };
     return putSession(S).then(beginRecording);
   }).catch(function (e) {
-    $('ready-err').textContent = e && e.name === 'NotAllowedError' ? 'The mic is blocked. Allow the microphone for this site in your browser.' : "Couldn't start recording: " + (e && e.message || e);
+    if (CUR === 'rec') return; // the recorder is already running: never stop it over a later hiccup
+    // Nothing was recorded: forget this class so it never shows up as a recording, and let go of the mic.
+    if (fresh && CUR !== 'rec') { if (S === fresh) S = null; fresh.deleted = true; fresh.finished = true; putSession(fresh).then(upload, function () {}); }
+    closeMic();
+    recFail(e);
   });
 };
+function micLive() {
+  return !!(stream && stream.getAudioTracks().some(function (t) { return t.readyState === 'live' && t.enabled; }));
+}
+/* "Recording couldn't start" pop-up (Eran, Dec 12). Shown for any mic or recorder error, and if Live class notes
+   is pressed while nothing is recording. Live class notes can only start from the Recording screen, which only
+   shows once the recorder is really running. */
+function recFail(e, why) {
+  var n = e && e.name, msg = (e && e.message) || '';
+  var how = why === 'board' ? 'Live class notes only starts while the class is recording. Start recording first.'
+    : n === 'NotAllowedError' || n === 'SecurityError' ? 'Your browser is blocking the microphone. Click the icon left of the web address, allow the microphone for this site, then try again.'
+    : n === 'NotFoundError' || n === 'OverconstrainedError' || /constraint|not found|no microphone/i.test(msg) ? "We can't find a microphone. Plug one in (or check it's turned on), then try again."
+    : n === 'NotReadableError' || n === 'AbortError' ? 'Another app is using the microphone. Close it (Zoom, Meet, FaceTime…), then try again.'
+    : n === 'NotSupportedError' || /recorder/i.test(msg) ? "This browser couldn't start recording. Try again, or use Chrome."
+    : 'The microphone stopped working. Check it, then try again.';
+  $('rf-title').textContent = why === 'board' ? 'Not recording right now' : "Recording couldn't start";
+  $('rf-how').textContent = how;
+  $('rf-tech').textContent = why === 'board' || !msg ? '' : 'Details: ' + msg;
+  $('rf-try').hidden = why === 'board' || CUR !== 'ready';
+  if (typeof clearBusy === 'function') setTimeout(clearBusy, 150);
+  $('rf').hidden = false;
+  try { $('rf-ok').focus(); } catch (x) {}
+}
+$('rf-ok').onclick = function () { $('rf').hidden = true; };
+$('rf-try').onclick = function () { $('rf').hidden = true; $('b-start').click(); };
 /* ===== Live class notes (Dec 11) =====
    A button on the Recording screen starts the class's live notes board; the panel shows who joined and how many notes,
    with Stop new notes / Allow new notes and Open the board (the teacher's view, in a new tab). Server: action 'board'. */
@@ -913,6 +966,7 @@ document.querySelectorAll('.lcn-sw').forEach(function (x) {
 });
 $('b-lcn').onclick = function () {
   if (LCN.board) { LCN.open = true; lcnPaint(); lcnCall('status'); return; }
+  if (!rec || rec.state !== 'recording' || !S || S.paused || !micLive()) { recFail(null, 'board'); return; }
   LCN.open = true; lcnCall('start');
 };
 $('lcn-close').onclick = function () { LCN.open = false; lcnPaint(); };
@@ -936,7 +990,13 @@ function lcnWatch() {
     if (!document.hidden && LCN.board && !LCN.busy) lcnCall('status');
   }, 15000);
 }
+// Starts the recorder FIRST and checks it is really recording; only then shows the Recording screen
+// (where Live class notes lives). Throws if the mic can't record, so callers can show "Recording couldn't start".
+// (Eran, Dec 12: a laptop with no mic still reached Live class notes; a whole class of notes with no recording.)
 function beginRecording() {
+  if (!micLive()) throw Object.assign(new Error('No microphone is recording.'), { name: 'NotFoundError' });
+  newSegment();
+  if (!rec || rec.state !== 'recording') { var bad = rec; rec = null; try { if (bad) { clearInterval(bad._draft); bad.stop(); } } catch (e) {} throw new Error('The recorder did not start.'); }
   S.paused = false; putSession(S);
   $('r-class').textContent = S.className; $('c-class').textContent = S.className;
   $('r-started').textContent = 'Started ' + timeOf(S.startedAt);
@@ -945,7 +1005,6 @@ function beginRecording() {
   show('rec');
   lcnWatch();
   keepAwake();
-  newSegment();
   clearInterval(tick);
   tick = setInterval(function () {
     var ms = S.recordedMs + (rec ? Date.now() - segStart : 0);
@@ -1041,7 +1100,7 @@ $('b-del-yes').onclick = function () {
 };
 $('b-resume').onclick = function () {
   $('paused-err').textContent = '';
-  openMic().then(function () { beginRecording(); }).catch(function () { $('paused-err').textContent = "Couldn't open the mic. Try again."; });
+  openMic().then(function () { beginRecording(); }).catch(function (e) { closeMic(); $('paused-err').textContent = "Couldn't open the mic. Try again."; recFail(e); });
 };
 function pauseNow(why) {
   stopRecording().then(function () { S.paused = true; putSession(S); closeMic(); showPaused(why); });
@@ -1136,7 +1195,7 @@ function callResume() {
   (S.gaps = S.gaps || []).push({ atMs: S.call.atMs, missedMs: missed, why: 'call' });
   S.call = null;
   callStop();
-  beginRecording();
+  try { beginRecording(); } catch (e) { S.paused = true; putSession(S); closeMic(); showPaused("The mic didn't come back after the call. Tap Keep recording."); return; }
   $('r-back').hidden = false; $('r-ok').hidden = true;
   setTimeout(function () { $('r-back').hidden = true; savedLine(); }, 10000);
 }
