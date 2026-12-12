@@ -159,6 +159,7 @@ input.code:focus{outline:3px solid #9DB2F0;outline-offset:1px}
 .keyrow{display:flex;align-items:center;gap:10px}
 .keyrow b{display:block;font-size:16px}
 @keyframes nudge{0%,100%{box-shadow:0 0 0 0 rgba(242,201,76,0)}30%{box-shadow:0 0 0 6px rgba(242,201,76,.9)}}.nudge{animation:nudge 1.2s ease 2}
+.sl-offer img{width:100%;max-height:220px;object-fit:contain;border-radius:8px;background:#000}
 .sl-err{background:#3A2320;border:1px solid #7A3B33;color:#F2C9C2;border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.45}
 .sl-toast{background:#12301F;border-radius:14px;padding:12px 14px;display:flex;gap:12px;align-items:center}
 .sl-toast img{width:96px;height:54px;object-fit:contain;border-radius:6px;background:#000;flex-shrink:0}
@@ -320,6 +321,12 @@ html:has(body.dark){background:var(--dark)}
       <div style="flex:1;min-width:0"><div class="sl-ok">✓ Slides connected</div><div class="small" id="sl-label" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div></div>
       <button class="lnk" id="b-sl-change">Change</button>
     </div>
+    <div class="card sl sl-offer" id="sl-offer" hidden role="dialog" aria-label="Save this slide?">
+      <img id="sl-offer-img" alt="What was on your screen">
+      <div class="ttl">Save this slide?</div>
+      <div class="small" style="margin-top:-6px">Nothing is saved unless you click Save. Recording keeps going.</div>
+      <div class="keyrow"><button class="btn light" id="b-offer-save" style="flex:1"><b>Save</b></button><button class="btn ghost" id="b-offer-skip" style="flex:1">Not this one</button></div>
+    </div>
     <div class="sl-toast" id="sl-toast" hidden role="status"><img id="sl-toast-img" alt="The slide you just saved"><div style="flex:1"><div class="sl-ok" id="sl-toast-t">✓ Slide saved</div><div class="small" id="sl-toast-s"></div></div><button class="lnk" id="b-sl-undo">Undo</button></div>
     <div id="sl-pip" class="sl">
       <button class="btn light" id="b-sl-float"><b>Show floating camera button</b><small>A small circle that stays on top of every tab and app</small></button>
@@ -327,10 +334,10 @@ html:has(body.dark){background:var(--dark)}
     </div>
     <div class="card sl" id="sl-keys" hidden>
       <div class="ttl">How to save a slide</div>
-      <div class="keyrow"><span class="key sl-mod">⌘</span><span class="key">1</span><div><b>Save the slide</b><span class="small">Jumps here and saves the slide that was showing</span></div></div>
+      <div class="keyrow"><span class="key sl-mod">⌘</span><span class="key">1</span><div><b>Show the slide here</b><span class="small">Jumps here with a picture of your slide. Click Save to keep it</span></div></div>
       <div class="keyrow"><span class="key sl-mod">⌘</span><span class="key">2</span><div><b>Back to your slides</b><span class="small">Then keep teaching</span></div></div>
       <div class="sl-err" id="sl-keys-err" role="alert" hidden></div>
-      <div class="small" style="line-height:1.5">Slides in another app, like PowerPoint? Click Safari in the Dock (or <span class="sl-mod">⌘</span>Tab to Safari) to save the slide. Keep Teacher's Helper as the first tab. Recording never stops while you switch.</div>
+      <div class="small" style="line-height:1.5">Slides in another app, like PowerPoint? Click Safari in the Dock (or <span class="sl-mod">⌘</span>Tab to Safari) instead. Keep Teacher's Helper as the first tab. Recording never stops while you switch.</div>
     </div>
     <div class="small center" id="sl-count"></div>
   </div>
@@ -1732,7 +1739,7 @@ function slidesStop(keepState) {
   if (!keepState && SL.pip) { try { SL.pip.close(); } catch (e) {} SL.pip = null; }
 }
 // Stop or Delete while a Cmd+1 save still shows Undo: she most likely came back to stop, not to save (QA, Dec 10).
-function slidesEnd() { if (SL.lastPh && SL.lastPh.auto) { var a = SL.lastPh; SL.lastPh = null; if (S && a.recId === S.recId) dropPhoto(a.n); } slideKeep(); $('sl-toast').hidden = true; slidesStop(); SL.state = 'none'; $('sl-on').hidden = $('sl-ask').hidden = $('sl-off').hidden = true; }
+function slidesEnd() { slOfferClose(); if (SL.lastPh && SL.lastPh.auto) { var a = SL.lastPh; SL.lastPh = null; if (S && a.recId === S.recId) dropPhoto(a.n); } slideKeep(); $('sl-toast').hidden = true; slidesStop(); SL.state = 'none'; $('sl-on').hidden = $('sl-ask').hidden = $('sl-off').hidden = true; }
 
 // A frame of the shared slides, as a canvas no bigger than PHOTO_MAX.
 function slideFrame() {
@@ -1917,6 +1924,20 @@ function slKeysErr(msg) {
 }
 // "Away" = this tab hidden (Cmd+2) or Safari not the front app (she clicked PowerPoint). "Back" = Cmd+1, clicking Safari
 // in the Dock, or Cmd+Tab to Safari. Visibility and focus both fire on a tab switch: only the first one counts.
+// Eran, Dec 12: coming back never saves by itself (it could be an email or grades). Show the picture; Save keeps it.
+function slOffer(c) {
+  SL.offer = c;
+  $('sl-offer-img').src = c.toDataURL('image/jpeg', 0.7);
+  $('sl-offer').hidden = false;
+  clearTimeout(SL.offerT);
+  SL.offerT = setTimeout(slOfferClose, 20000);
+}
+function slOfferClose() { clearTimeout(SL.offerT); SL.offer = null; $('sl-offer').hidden = true; $('sl-offer-img').removeAttribute('src'); }
+$('b-offer-save').onclick = function () {
+  var c = SL.offer; slOfferClose(); if (!c) return;
+  slideSave(c, false).then(function (t) { if (t) slideToast(t, true); }).catch(function () { slKeysErr("Couldn't save that slide. Your recording is fine."); });
+};
+$('b-offer-skip').onclick = slOfferClose;
 function slAwayBack(away) {
   if (SL_PIP_OK || !S || S.finished) return;
   // Slides never connected and she comes back (likely Cmd+1): point at the one step she missed.
@@ -1927,6 +1948,7 @@ function slAwayBack(away) {
   if (away === !!SL.isAway) return;
   SL.isAway = away;
   if (away) {
+    slOfferClose();
     SLW.hiddenAt = Date.now();
     SL.buf = null; clearInterval(SL.bufTimer);
     // Also keep frames from the <video> (the way that worked in Eran's Safari test), in case the worker has none.
@@ -1941,7 +1963,7 @@ function slAwayBack(away) {
       c = c || buf;
       if (!c) { slKeysErr("Couldn't save that slide: Safari didn't give us a picture of it. Your recording is fine."); return; }
       slKeysErr('');
-      return slideSave(c, true).then(function (t) { if (t) slideToast(t, true); });
+      slOffer(c);
     }).catch(function () { slKeysErr("Couldn't save that slide. Your recording is fine."); });
   }
 }
