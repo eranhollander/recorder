@@ -170,6 +170,7 @@ input.code:focus{outline:3px solid #9DB2F0;outline-offset:1px}
 .keyrow b{display:block;font-size:16px}
 @keyframes nudge{0%,100%{box-shadow:0 0 0 0 rgba(242,201,76,0)}30%{box-shadow:0 0 0 6px rgba(242,201,76,.9)}}.nudge{animation:nudge 1.2s ease 2}
 .sl-offer img{width:100%;max-height:220px;object-fit:contain;border-radius:8px;background:#000}
+.sl-steps{margin:0;padding-left:22px;font-size:15px;line-height:1.6}
 .sl-err{background:#3A2320;border:1px solid #7A3B33;color:#F2C9C2;border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.45}
 .sl-toast{background:#12301F;border-radius:14px;padding:12px 14px;display:flex;gap:12px;align-items:center}
 .sl-toast img{width:96px;height:54px;object-fit:contain;border-radius:6px;background:#000;flex-shrink:0}
@@ -333,6 +334,11 @@ html:has(body.dark){background:var(--dark)}
   </div>
   <div class="card sl" id="sl-ask" hidden>
     <div class="ttl" id="sl-ask-t">Where are your slides?</div>
+    <ol class="sl-steps" id="sl-ask-steps" hidden>
+      <li>Click <b>Connect slides</b> below.</li>
+      <li>Safari asks. Click <b>Allow to Share Screen</b>.</li>
+      <li>Click <b>Share Entire Screen</b> (top right). That's it.</li>
+    </ol>
     <p id="sl-ask-p">Pick the tab with your slides. We only save a slide when you tell us to. Recording keeps going.</p>
     <button class="btn light" id="b-sl-share"><b id="sl-share-b">Choose slides tab</b><small>Your browser asks once</small></button>
     <button class="btn ghost" id="b-sl-skip">Not today, just record</button>
@@ -357,10 +363,11 @@ html:has(body.dark){background:var(--dark)}
     </div>
     <div class="card sl" id="sl-keys" hidden>
       <div class="ttl">How to save a slide</div>
-      <div class="keyrow"><span class="key sl-mod">⌘</span><span class="key">1</span><div><b>Show the slide here</b><span class="small">Jumps here with a picture of your slide. Click Save to keep it</span></div></div>
-      <div class="keyrow"><span class="key sl-mod">⌘</span><span class="key">2</span><div><b>Back to your slides</b><span class="small">Then keep teaching</span></div></div>
+      <div class="small" style="line-height:1.5">Put your slides in the next tab, or open them in PowerPoint.</div>
+      <div class="keyrow"><span class="key sl-mod">⌘</span><span class="key">1</span><div><b>Take a picture of the slide</b><span class="small">You come back here and see it. Click Save to keep it.</span></div></div>
+      <div class="keyrow"><span class="key sl-mod">⌘</span><span class="key">2</span><div><b>Go back to your slides</b><span class="small">And keep teaching.</span></div></div>
       <div class="sl-err" id="sl-keys-err" role="alert" hidden></div>
-      <div class="small" style="line-height:1.5">Slides in another app, like PowerPoint? Click Safari in the Dock (or <span class="sl-mod">⌘</span>Tab to Safari) instead. Keep Teacher's Helper as the first tab. Recording never stops while you switch.</div>
+      <div class="small" style="line-height:1.5">Using the PowerPoint app? Click Safari in the Dock instead of <span class="sl-mod">⌘</span>1. Keep this page as the first tab. Recording never stops while you switch.</div>
     </div>
     <div class="small center" id="sl-count"></div>
   </div>
@@ -502,8 +509,8 @@ html:has(body.dark){background:var(--dark)}
   <div class="top"><span class="dot paused">Not recording</span><span class="small" id="cl-class"></span></div>
   <div class="callbox" role="alert">
     <svg aria-hidden="true" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#FFB4AB" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 7v6"/><path d="M12 16.5h.01"/></svg>
-    <div style="font-size:20px;font-weight:800;line-height:1.3">A call interrupted the recording</div>
-    <div style="font-size:16px;line-height:1.45">Tap to continue recording or end the class.</div>
+    <div style="font-size:20px;font-weight:800;line-height:1.3" id="call-t">A call interrupted the recording</div>
+    <div style="font-size:16px;line-height:1.45" id="call-s">Tap to continue recording or end the class.</div>
   </div>
   <div class="err" id="call-err" role="alert" style="color:#FFB4AB"></div>
   <div class="grow" style="display:flex;flex-direction:column;gap:12px">
@@ -1208,6 +1215,10 @@ function micLost(why) {
 }
 function showCall() {
   $('cl-class').textContent = S.className;
+  // Laptops get no phone calls: there the mic itself stopped (went to sleep, unplugged, or another app took it).
+  var lap = slidesSupported();
+  $('call-t').textContent = lap ? 'The microphone stopped' : 'A call interrupted the recording';
+  $('call-s').textContent = lap ? 'The recording is paused. Check your mic is on and plugged in, then continue or end the class.' : 'Tap to continue recording or end the class.';
   $('call-err').textContent = '';
   show('call');
   keepAwake();
@@ -1738,11 +1749,14 @@ function slidesShow() {
   $('sl-off').hidden = st !== 'skip' || live;
   $('sl-on').hidden = !live;
   if (st === 'ask') {
-    $('sl-share-b').textContent = 'Choose your screen';
+    var safari = !SL_TABS && !SL_PIP_OK;
+    $('sl-share-b').textContent = safari ? 'Connect slides' : 'Choose your screen';
+    $('sl-ask-t').textContent = 'Connect your slides';
+    $('sl-ask-steps').hidden = !safari;
     $('sl-ask-p').textContent = SL_TABS
       ? 'Pick Entire Screen: it works for PowerPoint, Keynote, Google Slides, even a full-screen slideshow. We only save a slide when you click the camera button. Recording keeps going.'
       : SL_PIP_OK ? 'Pick the window with your slides. We only save a slide when you tell us to. Recording keeps going.'
-      : 'Pick Entire Screen when Safari asks: it works for PowerPoint, Keynote, Google Slides, even a full-screen slideshow. Recording keeps going.';
+      : "Safari can't share just one tab, so it shares your screen. We only take a picture when you press " + SL_MOD + "1, and only keep it if you click Save. Recording keeps going.";
   }
   if (!live) return;
   $('sl-pip').hidden = !SL_PIP_OK;
