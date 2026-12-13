@@ -625,6 +625,8 @@ var rec = null, segStart = 0, segTimer = 0, tick = 0, wake = null;
 function boot() {
   var h = new URLSearchParams(location.hash.slice(1));
   if (h.get('back')) LS.set('back', h.get('back'));
+  // "Record a class" on a class page in the teacher app sends that class, so it's already picked here (Eran, Dec 13).
+  if (h.get('class')) LS.set('class', h.get('class'));
   var pass = h.get('pass');
   if (location.hash) history.replaceState(null, '', location.pathname + location.search);
   document.querySelectorAll('.a-back').forEach(function (a) { a.href = backUrl(); }); $('a-back2').href = backUrl();
