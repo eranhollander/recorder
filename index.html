@@ -681,6 +681,7 @@ var partsOf = function (id) { return allPartsOf(id).then(function (l) { return (
 /* ===== State ===== */
 var ME = null;            // {token, teacher, classes}
 var SEL = null;           // selected class id
+var ASK_CLASS = null;     // class sent by the teacher app's class page (used once, only if it's one of hers)
 var S = null;             // current session (also saved in IndexedDB)
 var stream = null, ac = null, analyser = null, levelTimer = 0;
 var rec = null, segStart = 0, segTimer = 0, tick = 0, wake = null;
@@ -690,7 +691,7 @@ function boot() {
   var h = new URLSearchParams(location.hash.slice(1));
   if (h.get('back')) LS.set('back', h.get('back'));
   // "Record a class" on a class page in the teacher app sends that class, so it's already picked here (Eran, Dec 13).
-  if (h.get('class')) LS.set('class', h.get('class'));
+  ASK_CLASS = h.get('class') || null;
   var pass = h.get('pass');
   if (location.hash) history.replaceState(null, '', location.pathname + location.search);
   document.querySelectorAll('.a-back').forEach(function (a) { a.href = backUrl(); }); $('a-back2').href = backUrl();
@@ -761,8 +762,9 @@ $('f-signin').addEventListener('submit', function (ev) {
 function toReady(note) {
   $('ready-note').hidden = !note; if (note) $('ready-note').textContent = note;
   $('t-name').textContent = ME.teacher.displayName || '';
-  var last = LS.get('class');
   var ids = ME.classes.map(function (c) { return c.id; });
+  var last = ASK_CLASS && ids.indexOf(ASK_CLASS) >= 0 ? ASK_CLASS : LS.get('class');
+  ASK_CLASS = null;
   SEL = ids.indexOf(last) >= 0 ? last : (ids[0] || null);
   drawClasses();
   battery();
