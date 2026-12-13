@@ -53,6 +53,12 @@ p{margin:0;font-size:16px;line-height:1.5;color:var(--mute)}
 .dark .btn.ghost{color:var(--dink);border-color:#4A4E4B}
 .btn.light{background:var(--dink);color:var(--dark);flex-direction:column;gap:2px;min-height:64px}
 .btn.light small{font-size:13px;font-weight:500;color:#3F4650}
+#mic-card .mic-bad-ico{display:none}
+#mic-card.bad{background:#FDECEA;border:2px solid var(--red)}
+#mic-card.bad .meter{display:none}
+#mic-card.bad .mic-bad-ico{display:flex;width:40px;height:40px;flex-shrink:0;border-radius:50%;background:var(--red);color:#fff;font-weight:900;font-size:24px;align-items:center;justify-content:center}
+#mic-card.bad #mic-title{color:#9B2C22;font-size:17px!important}
+#mic-card.bad #mic-name{color:#5C1A16}
 .rf{position:fixed;inset:0;z-index:50;background:rgba(18,20,19,.62);display:flex;align-items:center;justify-content:center;padding:20px}
 .rf[hidden]{display:none}
 .rf-box{background:#fff;color:var(--ink);border-radius:20px;max-width:440px;width:100%;padding:28px 22px 18px;display:flex;flex-direction:column;gap:12px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.35)}
@@ -264,7 +270,8 @@ html:has(body.dark){background:var(--dark)}
     <div style="font-size:15px;font-weight:700">Which class?</div>
     <div id="classes" style="display:flex;flex-direction:column;gap:10px"></div>
   </div>
-  <div class="card row">
+  <div class="card row" id="mic-card">
+    <div class="mic-bad-ico" aria-hidden="true">!</div>
     <div class="meter" id="m-ready" aria-hidden="true"></div>
     <div><div style="font-size:15px;font-weight:700" id="mic-title">Checking the mic…</div><div class="small" id="mic-name"></div></div>
   </div>
@@ -829,9 +836,12 @@ $('b-mic').onclick = function () {
       : "Couldn't open the mic. Check it's plugged in and try again.";
   });
 };
+// Mic not available: a red card with a "!" (Eran, Dec 12: it looked the same as a working mic).
 function micFailed(e) {
+  $('mic-card').classList.add('bad');
+  $('mic-card').setAttribute('role', 'alert');
   $('mic-title').textContent = 'Mic not available';
-  $('mic-name').textContent = e && e.name === 'NotAllowedError' ? 'Allow the microphone for this site in your browser' : 'Check the mic is plugged in';
+  $('mic-name').textContent = (e && e.name === 'NotAllowedError' ? 'Allow the microphone for this site in your browser.' : 'Plug in a mic, or check it is turned on.') + " Recording can't start until it works.";
 }
 
 /* ===== Mic + level meter ===== */
@@ -840,6 +850,7 @@ function openMic() {
   return navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: false, noiseSuppression: true, autoGainControl: true } })
     .then(function (s) {
       stream = s; LS.set('micok', '1');
+      $('mic-card').classList.remove('bad'); $('mic-card').removeAttribute('role');
       var tr = s.getAudioTracks()[0];
       $('mic-title').textContent = 'Mic check: speak to test';
       $('mic-name').textContent = 'Using: ' + (tr.label || 'phone mic');
