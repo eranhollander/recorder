@@ -210,7 +210,7 @@ html:has(body.dark){background:var(--dark)}
 .lcn-notes li>div{flex:1;min-width:0}.lcn-notes small{color:var(--dmute);font-size:12px;display:block}
 .lcn-notes span{font-size:15px;overflow-wrap:anywhere;unicode-bidi:plaintext;text-align:start;display:block}.lcn-notes li.hid span{text-decoration:line-through;color:var(--dmute)}
 .lcn-notes button{flex:none;min-height:34px;padding:0 12px;border-radius:9px;border:1px solid rgba(255,255,255,.25);background:none;color:inherit;font:inherit;font-size:14px;cursor:pointer}
-.lcn-links{display:flex;flex-wrap:wrap;gap:4px 18px}.lcn-links button{border:0;background:none;color:#A9BCF5;font:inherit;font-size:15px;min-height:36px;padding:0;cursor:pointer}
+.lcn-links{display:flex;flex-wrap:wrap;gap:4px 18px}.lcn-links button{border:0;background:none;color:#A9BCF5;font:inherit;font-size:15px;min-height:36px;padding:0;cursor:pointer}.lcn-links button:disabled{color:#7C879C;cursor:default}
 </style>
 </head>
 <body>
@@ -401,7 +401,7 @@ html:has(body.dark){background:var(--dark)}
       <button type="button" class="lcn-sw" role="switch" data-k="copy" aria-checked="false"><span>Allow copying notes</span><i aria-hidden="true"></i></button>
     </div>
     <div class="lcn-row">
-      <button class="btn ghost" id="lcn-stop" type="button">Stop new notes</button>
+      <button class="btn ghost" id="lcn-stop" type="button">Stop notes</button>
       <button class="btn ghost" id="lcn-close" type="button">Close</button>
     </div>
     <div class="lcn-lbl" id="lcn-nlbl">Notes · newest first</div>
@@ -966,7 +966,7 @@ $('rf-ok').onclick = function () { $('rf').hidden = true; };
 $('rf-try').onclick = function () { $('rf').hidden = true; $('b-start').click(); };
 /* ===== Live class notes (Dec 11) =====
    A button on the Recording screen starts the class's live notes board; the panel shows who joined and how many notes,
-   with Stop new notes / Allow new notes and Open the board (the teacher's view, in a new tab). Server: action 'board'. */
+   with Stop notes / Allow notes and Open the board (the teacher's view, in a new tab). Server: action 'board'. */
 var LCN = { board: undefined, open: false, busy: false, op: '', timer: 0, cls: '' };
 // op: status | start | stop | reopen | set (switches / class screen) | hide (a note) | themes (group). set + hide show at once.
 function lcnCall(op, extra) {
@@ -996,16 +996,16 @@ function lcnPaint() {
   var b = LCN.board, btn = $('b-lcn');
   btn.disabled = LCN.busy || LCN.board === undefined;
   btn.classList.toggle('on', !!b);
-  $('b-lcn-t').textContent = !b ? (LCN.busy ? 'Starting…' : 'Live class notes') : b.open ? 'Live class notes · ' + b.joined + ' joined' : 'Live class notes · new notes stopped';
+  $('b-lcn-t').textContent = !b ? (LCN.busy ? 'Starting…' : 'Live class notes') : b.open ? 'Live class notes · ' + b.joined + ' joined' : 'Live class notes · notes stopped';
   btn.hidden = !!(b && LCN.open);
   $('lcn').hidden = !(b && LCN.open);
   if (!b) return;
   $('lcn-dot').className = 'lcn-dot' + (b.open ? '' : ' off');
-  $('lcn-head').textContent = b.open ? 'Live class notes is on' : 'New notes stopped';
+  $('lcn-head').textContent = b.open ? 'Live class notes is on' : 'Notes stopped';
   $('lcn-joined').textContent = b.joined + ' of ' + b.students;
   $('lcn-notes').textContent = b.notes;
   $('lcn-sub').textContent = b.open ? 'Students open it from their lesson page: Notes activity.' : 'Students can still read the notes.';
-  $('lcn-stop').textContent = b.open ? 'Stop new notes' : 'Allow new notes';
+  $('lcn-stop').textContent = b.open ? 'Stop notes' : 'Allow notes';
   $('lcn-stop').className = 'btn ghost' + (b.open ? ' red' : '');
   $('lcn-stop').disabled = $('lcn-open').disabled = LCN.busy;
   var st = b.settings || { anon: false, react: true, copy: false, screen: 'new' };
@@ -1018,6 +1018,9 @@ function lcnPaint() {
   $('lcn-regroup').disabled = LCN.busy;
   document.querySelectorAll('.lcn-sw').forEach(function (x) { x.setAttribute('aria-checked', !!st[x.dataset.k]); });
   $('lcn-captured').hidden = b.open;
+  // Eran (Dec 13): needs that day's lesson posted; until then it's grayed out, not clickable.
+  $('lcn-captured').disabled = LCN.busy || !b.lessonReady;
+  $('lcn-captured').textContent = b.lessonReady ? 'What the class captured' : 'What the class captured · after the lesson is posted';
   var list = $('lcn-list'), rec = b.recent || [];
   list.innerHTML = '';
   $('lcn-nlbl').textContent = rec.length ? 'Notes · newest first' : 'Notes';
