@@ -103,6 +103,7 @@ input.code:focus{outline:3px solid #9DB2F0;outline-offset:1px}
 .cls.sel{background:var(--teal2);border:2px solid var(--teal)}
 .cls b{display:block;font-size:16px}
 .cls span.m{font-size:13px;color:var(--mute)}
+.cls-other{align-self:flex-start;background:none;border:0;padding:6px 0;min-height:36px;color:var(--teal);font-size:14px;font-weight:600;text-decoration:underline}
 .check{display:flex;gap:10px;align-items:center;font-size:15px}
 .meter{display:flex;align-items:center;gap:4px;height:30px}
 .meter i{display:block;width:5px;border-radius:3px;background:var(--teal);height:4px;transition:height .08s}
@@ -267,7 +268,7 @@ html:has(body.dark){background:var(--dark)}
   </div>
   <div><div class="small">Ready to record</div><div style="font-size:22px;font-weight:800" id="t-name"></div></div>
   <div style="display:flex;flex-direction:column;gap:10px">
-    <div style="font-size:15px;font-weight:700">Which class?</div>
+    <div style="font-size:15px;font-weight:700" id="classes-h">Which class?</div>
     <div id="classes" style="display:flex;flex-direction:column;gap:10px"></div>
   </div>
   <div class="card row" id="mic-card">
@@ -689,6 +690,7 @@ var partsOf = function (id) { return allPartsOf(id).then(function (l) { return (
 var ME = null;            // {token, teacher, classes}
 var SEL = null;           // selected class id
 var ASK_CLASS = null;     // class sent by the teacher app's class page (used once, only if it's one of hers)
+var LOCKED = null;        // that class: shown alone, no picking (Eran, Dec 13), until she taps "Pick a different class"
 var S = null;             // current session (also saved in IndexedDB)
 var stream = null, ac = null, analyser = null, levelTimer = 0;
 var rec = null, segStart = 0, segTimer = 0, tick = 0, wake = null;
@@ -770,8 +772,11 @@ function toReady(note) {
   $('ready-note').hidden = !note; if (note) $('ready-note').textContent = note;
   $('t-name').textContent = ME.teacher.displayName || '';
   var ids = ME.classes.map(function (c) { return c.id; });
-  var last = ASK_CLASS && ids.indexOf(ASK_CLASS) >= 0 ? ASK_CLASS : LS.get('class');
+  var asked = ASK_CLASS && ids.indexOf(ASK_CLASS) >= 0 ? ASK_CLASS : null;
   ASK_CLASS = null;
+  if (asked) LOCKED = asked;
+  if (LOCKED && ids.indexOf(LOCKED) < 0) LOCKED = null;
+  var last = LOCKED || LS.get('class');
   SEL = ids.indexOf(last) >= 0 ? last : (ids[0] || null);
   drawClasses();
   battery();
@@ -790,8 +795,9 @@ function toReady(note) {
 }
 function drawClasses() {
   var box = $('classes'); box.innerHTML = '';
+  $('classes-h').textContent = LOCKED ? 'Your class' : 'Which class?';
   if (!ME.classes.length) { box.innerHTML = '<div class="note">You have no classes yet. Add one in your teacher app first.</div>'; return; }
-  ME.classes.forEach(function (c) {
+  ME.classes.filter(function (c) { return !LOCKED || c.id === LOCKED; }).forEach(function (c) {
     var b = document.createElement('button');
     b.className = 'cls' + (c.id === SEL ? ' sel' : '');
     b.setAttribute('aria-pressed', c.id === SEL);
@@ -802,6 +808,12 @@ function drawClasses() {
     b.onclick = function () { SEL = c.id; LS.set('class', SEL); drawClasses(); };
     box.appendChild(b);
   });
+  if (LOCKED && ME.classes.length > 1) {
+    var o = document.createElement('button');
+    o.type = 'button'; o.className = 'cls-other'; o.textContent = 'Pick a different class';
+    o.onclick = function () { LOCKED = null; drawClasses(); };
+    box.appendChild(o);
+  }
 }
 var BATT = null;   // the phone's battery, once known; null where the browser hides it (iPhone)
 function battShow() {
@@ -921,6 +933,7 @@ $('b-start').onclick = function () {
   if (!window.MediaRecorder) { $('ready-err').textContent = "This browser can't record. Please use Chrome."; return; }
   var c = ME.classes.filter(function (x) { return x.id === SEL; })[0];
   LS.set('class', SEL);
+  LOCKED = null;   // after this class, the Ready screen lists every class again
   var fresh = null;
   (CAM_CHECK || Promise.resolve()).then(openMic).then(function () {
     if (!micLive()) throw Object.assign(new Error('No microphone is recording.'), { name: 'NotFoundError' });
