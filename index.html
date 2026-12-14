@@ -389,7 +389,7 @@ html:has(body.dark){background:var(--dark)}
     <div class="lcn-stats"><div><b id="lcn-joined">0 of 0</b><small>students joined</small></div><div><b id="lcn-notes">0</b><small>notes so far</small></div></div>
     <div class="small" id="lcn-sub">Students open it from their lesson page: Notes activity.</div>
     <div class="small" id="lcn-err" role="alert" style="color:#F5C36B"></div>
-    <button class="btn lcn-open" id="lcn-open" type="button">Open the board</button>
+    <button class="btn lcn-open" id="lcn-open" type="button">Open teacher view</button>
     <div class="lcn-lbl">Class screen shows</div>
     <div class="lcn-seg" id="lcn-seg" role="group" aria-label="Class screen shows">
       <button type="button" data-s="new">Newest</button><button type="button" data-s="top">Most liked</button><button type="button" data-s="sure">Question marks</button><button type="button" data-s="themes">Themes</button>
@@ -403,7 +403,7 @@ html:has(body.dark){background:var(--dark)}
     </div>
     <div class="lcn-row">
       <button class="btn ghost" id="lcn-stop" type="button">Stop notes</button>
-      <button class="btn ghost" id="lcn-close" type="button">Close</button>
+      <button class="btn ghost" id="lcn-close" type="button">Minimize</button>
     </div>
     <div class="lcn-lbl" id="lcn-nlbl">Notes · newest first</div>
     <ul class="lcn-notes" id="lcn-list"></ul>
@@ -979,7 +979,7 @@ $('rf-ok').onclick = function () { $('rf').hidden = true; };
 $('rf-try').onclick = function () { $('rf').hidden = true; $('b-start').click(); };
 /* ===== Live class notes (Dec 11) =====
    A button on the Recording screen starts the class's live notes board; the panel shows who joined and how many notes,
-   with Stop notes / Allow notes and Open the board (the teacher's view, in a new tab). Server: action 'board'. */
+   with Stop notes / Allow notes and Open teacher view (the teacher's view, in a new tab). Server: action 'board'. */
 var LCN = { board: undefined, open: false, busy: false, op: '', timer: 0, cls: '' };
 // op: status | start | stop | reopen | set (switches / class screen) | hide (a note) | themes (group). set + hide show at once.
 function lcnCall(op, extra) {
