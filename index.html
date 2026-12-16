@@ -199,6 +199,7 @@ html:has(body.dark){background:var(--dark)}
 .lcn-lbl{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--dmute);margin-bottom:-4px}
 .lcn-seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:rgba(255,255,255,.06);border-radius:12px;padding:4px}
 .lcn-seg button{min-height:40px;border:0;border-radius:9px;background:transparent;color:inherit;font:inherit;font-size:14px;cursor:pointer}
+.lcn-seg button:first-child{grid-column:1/-1}
 .lcn-seg button.on{background:#2E3A5C;color:#C9D6FF;font-weight:700}
 .lcn-seg button:disabled{opacity:.6;cursor:default}
 .lcn-sw{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px;width:100%;border:0;border-bottom:1px solid rgba(255,255,255,.1);background:none;color:inherit;font:inherit;font-size:15px;text-align:left;padding:0;cursor:pointer}
@@ -392,7 +393,7 @@ html:has(body.dark){background:var(--dark)}
     <button class="btn lcn-open" id="lcn-open" type="button">Open teacher view</button>
     <div class="lcn-lbl">Class screen shows</div>
     <div class="lcn-seg" id="lcn-seg" role="group" aria-label="Class screen shows">
-      <button type="button" data-s="new">Newest</button><button type="button" data-s="top">Most liked</button><button type="button" data-s="sure">Question marks</button><button type="button" data-s="themes">Themes</button>
+      <button type="button" data-s="all">All</button><button type="button" data-s="new">Newest</button><button type="button" data-s="top">Most liked</button><button type="button" data-s="sure">Question marks</button><button type="button" data-s="themes">Themes</button>
     </div>
     <div class="lcn-links" id="lcn-regroup-row" hidden><button type="button" id="lcn-regroup">Regroup with the newest notes</button></div>
     <div class="small" id="lcn-note" role="status"></div>
