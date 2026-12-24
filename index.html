@@ -416,7 +416,7 @@ html:has(body.dark){background:var(--dark)}
     <button class="btn lcn-open" id="lcn-open" type="button">Open teacher view</button>
     <div class="lcn-lbl">Class screen shows</div>
     <div class="lcn-seg" id="lcn-seg" role="group" aria-label="Class screen shows">
-      <button type="button" data-s="all">All</button><button type="button" data-s="new">Newest</button><button type="button" data-s="top">Most liked</button><button type="button" data-s="sure">Question marks</button><button type="button" data-s="themes">Themes</button>
+      <button type="button" data-s="all">All</button><button type="button" data-s="new">Newest</button><button type="button" data-s="top">Most liked</button><button type="button" data-s="sure">Questions</button><button type="button" data-s="themes">Themes</button>
     </div>
     <div class="lcn-links" id="lcn-regroup-row" hidden><button type="button" id="lcn-regroup">Regroup with the newest notes</button></div>
     <div class="small" id="lcn-note" role="status"></div>
@@ -424,6 +424,7 @@ html:has(body.dark){background:var(--dark)}
       <button type="button" class="lcn-sw" role="switch" data-k="anon" aria-checked="false"><span>Hide names from students</span><i aria-hidden="true"></i></button>
       <button type="button" class="lcn-sw" role="switch" data-k="react" aria-checked="true"><span>Allow reactions</span><i aria-hidden="true"></i></button>
       <button type="button" class="lcn-sw" role="switch" data-k="copy" aria-checked="false"><span>Allow copying notes</span><i aria-hidden="true"></i></button>
+      <button type="button" class="lcn-sw" role="switch" data-k="questions" aria-checked="false" hidden><span>Allow questions</span><i aria-hidden="true"></i></button>
     </div>
     <div class="lcn-row">
       <button class="btn ghost" id="lcn-stop" type="button">Stop notes</button>
@@ -1057,6 +1058,9 @@ function lcnPaint() {
   $('lcn-regroup-row').hidden = !(b.themesAt && st.screen === 'themes');
   $('lcn-regroup').disabled = LCN.busy;
   document.querySelectorAll('.lcn-sw').forEach(function (x) { x.setAttribute('aria-checked', !!st[x.dataset.k]); });
+  // Question parking lot (Dec 23): "Questions" tab shows how many wait; the switch shows once the server knows it (old server = hidden).
+  document.querySelector('.lcn-sw[data-k="questions"]').hidden = typeof st.questions !== 'boolean';
+  Array.prototype.forEach.call($('lcn-seg').children, function (x) { if (x.dataset.s === 'sure') x.textContent = b.questions ? 'Questions · ' + b.questions : 'Questions'; });
   $('lcn-captured').hidden = b.open;
   // Eran (Dec 13): needs that day's lesson posted; until then it's grayed out, not clickable.
   $('lcn-captured').disabled = LCN.busy || !b.lessonReady;
