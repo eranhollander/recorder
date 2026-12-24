@@ -212,6 +212,14 @@ html:has(body.dark){background:var(--dark)}
 .lcn-notes li>div{flex:1;min-width:0}.lcn-notes small{color:var(--dmute);font-size:12px;display:block}
 .lcn-notes span{font-size:15px;overflow-wrap:anywhere;unicode-bidi:plaintext;text-align:start;display:block}.lcn-notes li.hid span{text-decoration:line-through;color:var(--dmute)}
 .lcn-notes button{flex:none;min-height:34px;padding:0 12px;border-radius:9px;border:1px solid rgba(255,255,255,.25);background:none;color:inherit;font:inherit;font-size:14px;cursor:pointer}
+.lcn-people li.out{background:rgba(224,140,70,.16);box-shadow:inset 3px 0 0 #E08C46}
+.lcn-people li.pick{flex-direction:column;align-items:stretch}
+.lcn-people b{display:block;font-size:15px;overflow-wrap:anywhere}
+.lcn-people li.out small{color:#F2B27A;font-weight:600;font-variant-numeric:tabular-nums}
+.lcn-to{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}.lcn-to button{min-height:44px}
+.lcn-people .lcn-cancel{border:0;color:#A9BCF5}
+.lcn-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.lcn-head .lcn-lbl{margin-bottom:0}
+.lcn-fold{border:0;background:none;color:#A9BCF5;font:inherit;font-size:15px;min-height:36px;padding:0 2px;cursor:pointer}
 .lcn-links{display:flex;flex-wrap:wrap;gap:4px 18px}.lcn-links button{border:0;background:none;color:#A9BCF5;font:inherit;font-size:15px;min-height:36px;padding:0;cursor:pointer}.lcn-links button:disabled{color:#7C879C;cursor:default}
 /* Logo (Eran's animated version, Dec 23): bars talk, the line writes "abc", it rests as the full logo, then plays again (8 s).
    Without animation (old browser, "reduce motion") it is simply the full logo, never an empty blue square. */
@@ -421,7 +429,10 @@ html:has(body.dark){background:var(--dark)}
       <button class="btn ghost" id="lcn-stop" type="button">Stop notes</button>
       <button class="btn ghost" id="lcn-close" type="button">Minimize</button>
     </div>
-    <div class="lcn-lbl" id="lcn-nlbl">Notes · newest first</div>
+    <div class="lcn-head"><div class="lcn-lbl" id="lcn-plbl">Time out a student</div><button type="button" class="lcn-fold" data-f="people" aria-expanded="true">Hide</button></div>
+    <ul class="lcn-notes lcn-people" id="lcn-people" aria-label="Students"></ul>
+    <div class="small" id="lcn-psub" style="color:var(--dmute)">A timed-out student can still read the notes but can't write.</div>
+    <div class="lcn-head"><div class="lcn-lbl" id="lcn-nlbl">Notes · newest first</div><button type="button" class="lcn-fold" data-f="notes" aria-expanded="true">Hide</button></div>
     <ul class="lcn-notes" id="lcn-list"></ul>
     <div class="lcn-links"><button type="button" id="lcn-captured" hidden>What the class captured</button>
     </div>
@@ -996,12 +1007,12 @@ $('rf-try').onclick = function () { $('rf').hidden = true; $('b-start').click();
 /* ===== Live class notes (Dec 11) =====
    A button on the Recording screen starts the class's live notes board; the panel shows who joined and how many notes,
    with Stop notes / Allow notes and Open teacher view (the teacher's view, in a new tab). Server: action 'board'. */
-var LCN = { board: undefined, open: false, busy: false, op: '', timer: 0, cls: '' };
+var LCN = { board: undefined, open: false, busy: false, op: '', timer: 0, cls: '', pick: '', tick: 0 };
 // op: status | start | stop | reopen | set (switches / class screen) | hide (a note) | themes (group). set + hide show at once.
 function lcnCall(op, extra) {
   if (!S || !ME || !ME.token) return Promise.resolve();
   if (LCN.cls !== S.classId) { LCN.cls = S.classId; LCN.board = undefined; LCN.open = false; }
-  var quiet = op === 'status' || op === 'set' || op === 'hide';
+  var quiet = op === 'status' || op === 'set' || op === 'hide' || op === 'timeout';
   if (!quiet) { LCN.busy = true; LCN.op = op; $('lcn-err').textContent = ''; $('lcn-note').textContent = ''; lcnPaint(); }
   var body = { action: 'board', token: ME.token, op: op, classId: S.classId };
   for (var k in (extra || {})) body[k] = extra[k];
@@ -1050,19 +1061,89 @@ function lcnPaint() {
   // Eran (Dec 13): needs that day's lesson posted; until then it's grayed out, not clickable.
   $('lcn-captured').disabled = LCN.busy || !b.lessonReady;
   $('lcn-captured').textContent = b.lessonReady ? 'What the class captured' : 'What the class captured · after the lesson is posted';
-  var list = $('lcn-list'), rec = b.recent || [];
+  var list = $('lcn-list'), rec = b.recent || [], outN = {};
+  (b.people || []).forEach(function (p) { if (lcnOut(p)) outN[p.id] = true; });
   list.innerHTML = '';
   $('lcn-nlbl').textContent = rec.length ? 'Notes · newest first' : 'Notes';
   if (!rec.length) { var li0 = document.createElement('li'); li0.innerHTML = '<div><small>No notes yet.</small></div>'; list.appendChild(li0); }
   rec.forEach(function (n) {
     var li = document.createElement('li'); li.className = n.hidden ? 'hid' : '';
     var d = document.createElement('div'), sm = document.createElement('small'), sp = document.createElement('span'), bt = document.createElement('button');
-    sm.textContent = (n.name || 'Student') + (n.hidden ? ' · hidden from students' : '');
+    sm.textContent = (n.name || 'Student') + (n.hidden ? ' · hidden from students' : '') + (n.sid && outN[n.sid] ? ' · timed out' : '');
     sp.textContent = n.body; sp.dir = 'auto';
     bt.type = 'button'; bt.textContent = n.hidden ? 'Unhide' : 'Hide';
     bt.onclick = function () { n.hidden = !n.hidden; lcnPaint(); lcnCall('hide', { noteId: n.id, hidden: n.hidden }); };
     d.appendChild(sm); d.appendChild(sp); li.appendChild(d); li.appendChild(bt); list.appendChild(li);
   });
+  lcnPeople(b);
+  lcnFoldPaint();
+}
+/* Hide / Show for the Time out and Notes lists (Eran, Dec 23), remembered on this computer. */
+var LCN_FOLD = (function () { try { return JSON.parse(localStorage.getItem('th-board-fold') || '{}') || {}; } catch (e) { return {}; } })();
+function lcnFoldPaint() {
+  var ppl = (LCN.board && LCN.board.people) || [];
+  LCN_FOLD = LCN_FOLD || {};
+  $('lcn-list').hidden = !!LCN_FOLD.notes;
+  $('lcn-people').hidden = !!LCN_FOLD.people;
+  $('lcn-psub').hidden = !!LCN_FOLD.people || !ppl.length;
+  document.querySelectorAll('.lcn-fold').forEach(function (x) { var f = !!LCN_FOLD[x.dataset.f]; x.textContent = f ? 'Show' : 'Hide'; x.setAttribute('aria-expanded', !f); });
+}
+document.querySelectorAll('.lcn-fold').forEach(function (x) {
+  x.onclick = function () { LCN_FOLD[x.dataset.f] = !LCN_FOLD[x.dataset.f]; try { localStorage.setItem('th-board-fold', JSON.stringify(LCN_FOLD)); } catch (e) {} lcnFoldPaint(); };
+});
+/* Time out on the remote (Eran, Dec 23): the same choices as the teacher's board (5 / 10 minutes, rest of class, Let back in). */
+function lcnOut(p) { return !!p.until && Date.parse(p.until) > Date.now(); }
+function lcnLeft(p) {
+  if (p.rest) return 'Timed out · rest of class';
+  var s = Math.max(0, Math.ceil((Date.parse(p.until) - Date.now()) / 1000));
+  return 'Timed out · ' + Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2) + ' left';
+}
+function lcnTimeout(p, f) {
+  p.until = f === 'back' ? null : new Date(Date.now() + (f === 'rest' ? 3 * 3600 : Number(f) * 60) * 1000).toISOString();
+  p.rest = f === 'rest'; LCN.pick = '';
+  // Timed out first (soonest back first), then A-Z: the same stable order as the server.
+  if (LCN.board && LCN.board.people) LCN.board.people.sort(function (a, b) {
+    var ao = lcnOut(a), bo = lcnOut(b);
+    return ao !== bo ? (ao ? -1 : 1) : ao ? Date.parse(a.until) - Date.parse(b.until) : String(a.name).localeCompare(String(b.name));
+  });
+  lcnPaint(); lcnCall('timeout', { studentId: p.id, 'for': f });
+}
+function lcnPeople(b) {
+  var ppl = b.people || [], list = $('lcn-people'), outs = ppl.filter(lcnOut);
+  $('lcn-plbl').textContent = outs.length ? 'Time out · ' + outs.length + ' timed out' : 'Time out a student';
+  $('lcn-psub').hidden = !ppl.length;
+  list.innerHTML = '';
+  if (!ppl.length) { var li0 = document.createElement('li'); li0.innerHTML = '<div><small>Students show here once they join.</small></div>'; list.appendChild(li0); }
+  function btn(t, fn, cls) { var x = document.createElement('button'); x.type = 'button'; x.textContent = t; if (cls) x.className = cls; x.onclick = fn; return x; }
+  ppl.forEach(function (p) {
+    var out = lcnOut(p), li = document.createElement('li'), d = document.createElement('div'), nm = document.createElement('b'), sm = document.createElement('small');
+    nm.textContent = p.name || 'Student'; nm.dir = 'auto';
+    sm.textContent = out ? lcnLeft(p) : p.notes === 1 ? '1 note' : p.notes + ' notes';
+    if (out) { sm.className = 'lcn-left'; sm.dataset.id = p.id; }
+    d.appendChild(nm); d.appendChild(sm);
+    if (out) { li.className = 'out'; li.appendChild(d); li.appendChild(btn('Let back in', function () { lcnTimeout(p, 'back'); })); }
+    else if (LCN.pick !== p.id) { li.appendChild(d); li.appendChild(btn('Time out', function () { LCN.pick = p.id; lcnPaint(); })); }
+    else {
+      li.className = 'pick';
+      var top = document.createElement('div'); top.style.cssText = 'display:flex;align-items:center;gap:10px';
+      top.appendChild(d); top.appendChild(btn('Cancel', function () { LCN.pick = ''; lcnPaint(); }, 'lcn-cancel'));
+      var row = document.createElement('div'); row.className = 'lcn-to'; row.setAttribute('role', 'group'); row.setAttribute('aria-label', 'Time out ' + (p.name || 'Student'));
+      row.appendChild(btn('5 minutes', function () { lcnTimeout(p, '5'); }));
+      row.appendChild(btn('10 minutes', function () { lcnTimeout(p, '10'); }));
+      row.appendChild(btn('Rest of class', function () { lcnTimeout(p, 'rest'); }));
+      li.appendChild(top); li.appendChild(row);
+    }
+    list.appendChild(li);
+  });
+  // Count down in place every second; redraw once a time out ends.
+  if (outs.length && !LCN.tick) LCN.tick = setInterval(function () {
+    var cur = (LCN.board && LCN.board.people) || [], ended = !cur.some(lcnOut);
+    document.querySelectorAll('.lcn-left').forEach(function (el) {
+      var q = cur.filter(function (x) { return x.id === el.dataset.id; })[0];
+      if (!q || !lcnOut(q)) ended = true; else el.textContent = lcnLeft(q);
+    });
+    if (ended) { clearInterval(LCN.tick); LCN.tick = 0; lcnPaint(); }
+  }, 1000);
 }
 Array.prototype.forEach.call($('lcn-seg').children, function (x) {
   x.onclick = function () {
