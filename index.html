@@ -1047,14 +1047,14 @@ function lcnPaint() {
   $('lcn-captured').disabled = LCN.busy || !b.lessonReady;
   $('lcn-captured').textContent = b.lessonReady ? 'What the class captured' : 'What the class captured · after the lesson is posted';
   var list = $('lcn-list'), rec = b.recent || [], outN = {};
-  (b.people || []).forEach(function (p) { if (lcnOut(p)) outN[p.name] = true; });
+  (b.people || []).forEach(function (p) { if (lcnOut(p)) outN[p.id] = true; });
   list.innerHTML = '';
   $('lcn-nlbl').textContent = rec.length ? 'Notes · newest first' : 'Notes';
   if (!rec.length) { var li0 = document.createElement('li'); li0.innerHTML = '<div><small>No notes yet.</small></div>'; list.appendChild(li0); }
   rec.forEach(function (n) {
     var li = document.createElement('li'); li.className = n.hidden ? 'hid' : '';
     var d = document.createElement('div'), sm = document.createElement('small'), sp = document.createElement('span'), bt = document.createElement('button');
-    sm.textContent = (n.name || 'Student') + (n.hidden ? ' · hidden from students' : '') + (outN[n.name] ? ' · timed out' : '');
+    sm.textContent = (n.name || 'Student') + (n.hidden ? ' · hidden from students' : '') + (n.sid && outN[n.sid] ? ' · timed out' : '');
     sp.textContent = n.body; sp.dir = 'auto';
     bt.type = 'button'; bt.textContent = n.hidden ? 'Unhide' : 'Hide';
     bt.onclick = function () { n.hidden = !n.hidden; lcnPaint(); lcnCall('hide', { noteId: n.id, hidden: n.hidden }); };
@@ -1086,6 +1086,11 @@ function lcnLeft(p) {
 function lcnTimeout(p, f) {
   p.until = f === 'back' ? null : new Date(Date.now() + (f === 'rest' ? 3 * 3600 : Number(f) * 60) * 1000).toISOString();
   p.rest = f === 'rest'; LCN.pick = '';
+  // Timed out first (soonest back first), then A-Z: the same stable order as the server.
+  if (LCN.board && LCN.board.people) LCN.board.people.sort(function (a, b) {
+    var ao = lcnOut(a), bo = lcnOut(b);
+    return ao !== bo ? (ao ? -1 : 1) : ao ? Date.parse(a.until) - Date.parse(b.until) : String(a.name).localeCompare(String(b.name));
+  });
   lcnPaint(); lcnCall('timeout', { studentId: p.id, 'for': f });
 }
 function lcnPeople(b) {
@@ -1097,7 +1102,7 @@ function lcnPeople(b) {
   function btn(t, fn, cls) { var x = document.createElement('button'); x.type = 'button'; x.textContent = t; if (cls) x.className = cls; x.onclick = fn; return x; }
   ppl.forEach(function (p) {
     var out = lcnOut(p), li = document.createElement('li'), d = document.createElement('div'), nm = document.createElement('b'), sm = document.createElement('small');
-    nm.textContent = p.name || 'Student';
+    nm.textContent = p.name || 'Student'; nm.dir = 'auto';
     sm.textContent = out ? lcnLeft(p) : p.notes === 1 ? '1 note' : p.notes + ' notes';
     if (out) { sm.className = 'lcn-left'; sm.dataset.id = p.id; }
     d.appendChild(nm); d.appendChild(sm);
