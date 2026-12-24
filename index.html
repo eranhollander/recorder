@@ -218,6 +218,8 @@ html:has(body.dark){background:var(--dark)}
 .lcn-people li.out small{color:#F2B27A;font-weight:600;font-variant-numeric:tabular-nums}
 .lcn-to{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}.lcn-to button{min-height:44px}
 .lcn-people .lcn-cancel{border:0;color:#A9BCF5}
+.lcn-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.lcn-head .lcn-lbl{margin-bottom:0}
+.lcn-fold{border:0;background:none;color:#A9BCF5;font:inherit;font-size:15px;min-height:36px;padding:0 2px;cursor:pointer}
 .lcn-links{display:flex;flex-wrap:wrap;gap:4px 18px}.lcn-links button{border:0;background:none;color:#A9BCF5;font:inherit;font-size:15px;min-height:36px;padding:0;cursor:pointer}.lcn-links button:disabled{color:#7C879C;cursor:default}
 </style>
 </head>
@@ -412,11 +414,11 @@ html:has(body.dark){background:var(--dark)}
       <button class="btn ghost" id="lcn-stop" type="button">Stop notes</button>
       <button class="btn ghost" id="lcn-close" type="button">Minimize</button>
     </div>
-    <div class="lcn-lbl" id="lcn-nlbl">Notes · newest first</div>
-    <ul class="lcn-notes" id="lcn-list"></ul>
-    <div class="lcn-lbl" id="lcn-plbl">Time out a student</div>
+    <div class="lcn-head"><div class="lcn-lbl" id="lcn-plbl">Time out a student</div><button type="button" class="lcn-fold" data-f="people" aria-expanded="true">Hide</button></div>
     <ul class="lcn-notes lcn-people" id="lcn-people" aria-label="Students"></ul>
     <div class="small" id="lcn-psub" style="color:var(--dmute)">A timed-out student can still read the notes but can't write.</div>
+    <div class="lcn-head"><div class="lcn-lbl" id="lcn-nlbl">Notes · newest first</div><button type="button" class="lcn-fold" data-f="notes" aria-expanded="true">Hide</button></div>
+    <ul class="lcn-notes" id="lcn-list"></ul>
     <div class="lcn-links"><button type="button" id="lcn-captured" hidden>What the class captured</button>
     </div>
   </section>
@@ -1059,7 +1061,21 @@ function lcnPaint() {
     d.appendChild(sm); d.appendChild(sp); li.appendChild(d); li.appendChild(bt); list.appendChild(li);
   });
   lcnPeople(b);
+  lcnFoldPaint();
 }
+/* Hide / Show for the Time out and Notes lists (Eran, Dec 23), remembered on this computer. */
+var LCN_FOLD = (function () { try { return JSON.parse(localStorage.getItem('th-board-fold') || '{}') || {}; } catch (e) { return {}; } })();
+function lcnFoldPaint() {
+  var ppl = (LCN.board && LCN.board.people) || [];
+  LCN_FOLD = LCN_FOLD || {};
+  $('lcn-list').hidden = !!LCN_FOLD.notes;
+  $('lcn-people').hidden = !!LCN_FOLD.people;
+  $('lcn-psub').hidden = !!LCN_FOLD.people || !ppl.length;
+  document.querySelectorAll('.lcn-fold').forEach(function (x) { var f = !!LCN_FOLD[x.dataset.f]; x.textContent = f ? 'Show' : 'Hide'; x.setAttribute('aria-expanded', !f); });
+}
+document.querySelectorAll('.lcn-fold').forEach(function (x) {
+  x.onclick = function () { LCN_FOLD[x.dataset.f] = !LCN_FOLD[x.dataset.f]; try { localStorage.setItem('th-board-fold', JSON.stringify(LCN_FOLD)); } catch (e) {} lcnFoldPaint(); };
+});
 /* Time out on the remote (Eran, Dec 23): the same choices as the teacher's board (5 / 10 minutes, rest of class, Let back in). */
 function lcnOut(p) { return !!p.until && Date.parse(p.until) > Date.now(); }
 function lcnLeft(p) {
