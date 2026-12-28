@@ -427,7 +427,7 @@ html:has(body.dark){background:var(--dark)}
       <button type="button" class="lcn-sw" role="switch" data-k="questions" aria-checked="false" hidden><span>Allow questions</span><i aria-hidden="true"></i></button>
     </div>
     <div class="lcn-row">
-      <button class="btn ghost" id="lcn-stop" type="button">Stop notes</button>
+      <button class="btn ghost" id="lcn-stop" type="button" data-nobusy>Stop notes</button>
       <button class="btn ghost" id="lcn-close" type="button">Minimize</button>
     </div>
     <div class="lcn-head"><div class="lcn-lbl" id="lcn-plbl">Time out a student</div><button type="button" class="lcn-fold" data-f="people" aria-expanded="true">Hide</button></div>
@@ -1008,24 +1008,71 @@ $('rf-try').onclick = function () { $('rf').hidden = true; $('b-start').click();
 /* ===== Live class notes (Dec 11) =====
    A button on the Recording screen starts the class's live notes board; the panel shows who joined and how many notes,
    with Stop notes / Allow notes and Open teacher view (the teacher's view, in a new tab). Server: action 'board'. */
-var LCN = { board: undefined, open: false, busy: false, op: '', timer: 0, cls: '', pick: '', tick: 0 };
+var LCN = { board: undefined, open: false, busy: false, op: '', timer: 0, cls: '', pick: '', tick: 0, taps: 0, sending: 0, line: Promise.resolve(), direct: null };
+/* Speed (Eran, Dec 27: Newest / Most liked / Questions / Themes / All took several seconds from the computer). Taps go straight
+   to Notes (~0.1 s) like the phone app's, instead of through Lessons (3 trips, 3-5 s). The pass Lessons hands out with every
+   board answer is for this teacher, lasts 4 h, and is kept only in this variable: never saved, never put in a link.
+   Anything Notes doesn't take (old pass, class ended, no signal) goes through Lessons as before. */
+function lcnDirect(op, x) {
+  var d = LCN.direct, put = function (path, body) { return lcnNotes(d, 'PUT', path, body, 6000); };
+  if (!d || d.cls !== LCN.cls || Date.now() > d.until) return Promise.reject(new Error('NO_PASS'));
+  var board = '/v1/teacher/boards/' + encodeURIComponent(d.boardId);
+  if (op === 'set') return put(board + '?live=1', x.set);
+  if (op === 'stop' || op === 'reopen') return put(board + '?live=1', { open: op === 'reopen' });
+  if (op === 'hide') return put('/v1/teacher/board-notes/' + encodeURIComponent(x.noteId) + '?live=1', { hidden: x.hidden });
+  if (op === 'timeout') return put(board + '/timeout', { studentId: x.studentId, 'for': x['for'] === 'back' ? null : x['for'] === 'rest' ? 'rest' : Number(x['for']) });
+  // First grouping is AI (a few seconds). A "no" from Notes is the answer; only a pass or connection problem goes to Lessons.
+  if (op === 'themes') return lcnNotes(d, 'POST', board + '/themes', {}, 60000).then(function () {
+    if (LCN.board) { LCN.board.themesAt = new Date().toISOString(); LCN.board.settings = LCN.board.settings || {}; LCN.board.settings.screen = 'themes'; }
+    return {};
+  }, function (e) {
+    if (e.status === 400) return { note: 'TOO_FEW_NOTES' };
+    if (e.status >= 500 || e.name === 'AbortError') return { note: 'THEMES_FAILED' };
+    throw e;
+  });
+  return Promise.reject(new Error('NOT_DIRECT'));
+}
+function lcnNotes(d, method, path, body, ms) {
+  var ctl = window.AbortController ? new AbortController() : null, t = ctl ? setTimeout(function () { ctl.abort(); }, ms) : 0;
+  return fetch(d.url + path, { method: method, headers: { authorization: 'Bearer ' + d.pass, 'content-type': 'application/json' }, body: JSON.stringify(body), signal: ctl ? ctl.signal : undefined })
+    .finally(function () { clearTimeout(t); })
+    .then(function (r) { if (!r.ok) throw Object.assign(new Error('HTTP ' + r.status), { status: r.status }); return {}; }); // no "board": the panel keeps what it shows
+}
 // op: status | start | stop | reopen | set (switches / class screen) | hide (a note) | themes (group). set + hide show at once.
 function lcnCall(op, extra) {
   if (!S || !ME || !ME.token) return Promise.resolve();
-  if (LCN.cls !== S.classId) { LCN.cls = S.classId; LCN.board = undefined; LCN.open = false; }
-  var quiet = op === 'status' || op === 'set' || op === 'hide' || op === 'timeout';
+  if (LCN.cls !== S.classId) { LCN.cls = S.classId; LCN.board = undefined; LCN.open = false; LCN.direct = null; }
+  var tap = ['set', 'hide', 'timeout', 'stop', 'reopen'].indexOf(op) >= 0; // these show at once
+  var quiet = op === 'status' || tap;
+  if (tap) { LCN.taps++; LCN.sending++; $('lcn-err').textContent = ''; }
+  // An answer the server gave before the newest tap must not flip a button back.
+  var taps = LCN.taps, early = op === 'status' && LCN.sending > 0, cls = LCN.cls;
   if (!quiet) { LCN.busy = true; LCN.op = op; $('lcn-err').textContent = ''; $('lcn-note').textContent = ''; lcnPaint(); }
-  var body = { action: 'board', token: ME.token, op: op, classId: S.classId };
+  var body = { action: 'board', token: ME.token, op: op, classId: S.classId, direct: true };
   for (var k in (extra || {})) body[k] = extra[k];
-  return api(body).then(function (j) {
-    LCN.board = j.board || null;
+  function lessons() {
+    return api(body).then(function (j) {
+      if (cls === LCN.cls) LCN.direct = j.direct ? { cls: cls, url: j.direct.url, boardId: j.direct.boardId, pass: j.direct.pass, until: Date.now() + 3.5 * 3600000 } : null;
+      return j;
+    });
+  }
+  // One tap at a time, in the order they were made: two quick taps never arrive the wrong way round.
+  var sent = !tap && op !== 'themes' ? lessons() : LCN.line.then(function () {
+    if (cls !== LCN.cls) return {}; // another class by now
+    return lcnDirect(op, extra || {}).catch(lessons);
+  });
+  if (tap) sent = sent.finally(function () { LCN.sending--; });
+  if (tap || op === 'themes') LCN.line = sent.catch(function () {});
+  return sent.then(function (j) {
+    if (cls !== LCN.cls) return;
+    if ('board' in j && !(quiet && (early || taps !== LCN.taps))) LCN.board = j.board || null;
     if (j.note === 'TOO_FEW_NOTES') $('lcn-note').textContent = 'Themes need a few more notes first.';
     else if (j.note === 'THEMES_FAILED') $('lcn-note').textContent = "Couldn't group the notes just now. Try again in a minute.";
   }).catch(function (e) {
     if (LCN.board === undefined) LCN.board = null;
     if (op !== 'status') $('lcn-err').textContent = e.code === 'NOTES_NOT_SET_UP' ? "Live class notes isn't set up yet." : "Couldn't reach Teacher's Helper. Try again.";
     if (quiet && op !== 'status') return lcnCall('status'); // put the switches back to what the server has
-  }).then(function () { LCN.busy = false; LCN.op = ''; lcnPaint(); });
+  }).then(function () { if (!quiet) { LCN.busy = false; LCN.op = ''; } lcnPaint(); });
 }
 function lcnSet(set) {
   var b = LCN.board; if (!b) return;
@@ -1166,7 +1213,7 @@ $('b-lcn').onclick = function () {
   LCN.open = true; lcnCall('start');
 };
 $('lcn-close').onclick = function () { LCN.open = false; lcnPaint(); };
-$('lcn-stop').onclick = function () { lcnCall(LCN.board && LCN.board.open ? 'stop' : 'reopen'); };
+$('lcn-stop').onclick = function () { var b = LCN.board; if (!b) return; b.open = !b.open; lcnPaint(); lcnCall(b.open ? 'reopen' : 'stop'); };
 $('lcn-open').onclick = function () { lcnOpen('board'); };
 $('lcn-captured').onclick = function () { lcnOpen('captured'); };
 function lcnOpen(page) {
