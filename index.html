@@ -414,7 +414,7 @@ html:has(body.dark){background:var(--dark)}
     <div class="lcn-title"><span class="lcn-dot off" id="lcn-off-dot"></span><span id="lcn-off-h">Turn on class notes</span></div>
     <div class="small" id="lcn-off-sub"></div>
     <div class="lcn-picks">
-      <button type="button" id="lcn-private" hidden><b>Private notes</b><span>Each student types alone. Classmates can't see it.</span></button>
+      <button type="button" id="lcn-private" hidden><b>Personal notes</b><span>Each student types alone. Classmates can't see it.</span></button>
       <button type="button" id="lcn-live"><b id="lcn-live-t">Live class notes</b><span>Everyone types on one shared board.</span></button>
     </div>
     <div class="small" id="lcn-off-err" role="alert" style="color:#F5C36B"></div>
@@ -1053,7 +1053,7 @@ function lcnNotes(d, method, path, body, ms) {
     .finally(function () { clearTimeout(t); })
     .then(function (r) { if (!r.ok) throw Object.assign(new Error('HTTP ' + r.status), { status: r.status }); return {}; }); // no "board": the panel keeps what it shows
 }
-// op: status | start (Live) | private (Private notes) | stop | reopen | set (switches / class screen) | hide (a note) | themes (group). set + hide show at once.
+// op: status | start (Live) | private (Personal notes) | stop | reopen | set (switches / class screen) | hide (a note) | themes (group). set + hide show at once.
 function lcnCall(op, extra) {
   if (!S || !ME || !ME.token) return Promise.resolve();
   if (LCN.cls !== S.classId) { LCN.cls = S.classId; LCN.board = undefined; LCN.direct = null; }
@@ -1085,7 +1085,7 @@ function lcnCall(op, extra) {
     else if (j.note === 'THEMES_FAILED') $('lcn-note').textContent = "Couldn't group the notes just now. Try again in a minute.";
   }).catch(function (e) {
     if (LCN.board === undefined) LCN.board = null;
-    if (op !== 'status') $('lcn-err').textContent = e.code === 'NOTES_NOT_SET_UP' ? "Live class notes isn't set up yet." : e.code === 'NOTES_OFF' ? "This class doesn't use Notes, so Private notes can't start." : "Couldn't reach Teacher's Helper. Try again.";
+    if (op !== 'status') $('lcn-err').textContent = e.code === 'NOTES_NOT_SET_UP' ? "Live class notes isn't set up yet." : e.code === 'NOTES_OFF' ? "This class doesn't use Notes, so Personal notes can't start." : "Couldn't reach Teacher's Helper. Try again.";
     if (quiet && op !== 'status') return lcnCall('status'); // put the switches back to what the server has
   }).then(function () { if (!quiet) { LCN.busy = false; LCN.op = ''; } lcnPaint(); });
 }
@@ -1097,15 +1097,15 @@ function lcnSet(set) {
 }
 function lcnPaint() {
   var b = LCN.board, btn = $('b-lcn');
-  // No board: the two choices. Private notes on: says so, with the way over to Live.
+  // No board: the two choices. Personal notes on: says so, with the way over to Live.
   var priv = !b && LCN.notes === 'private', wait = LCN.busy || LCN.board === undefined;
   $('lcn-off').hidden = !!b;
   $('lcn-off-dot').className = 'lcn-dot' + (priv ? '' : ' off');
-  $('lcn-off-h').textContent = priv ? 'Private notes are on' : 'Turn on class notes';
+  $('lcn-off-h').textContent = priv ? 'Personal notes are on' : 'Turn on class notes';
   $('lcn-off-sub').textContent = priv ? 'Students open them from their lesson page. If you switch to Live class notes, what they typed stays private.' : 'Students see nothing until you pick one.';
   $('lcn-private').hidden = priv || !LCN.canPrivate;
   $('lcn-private').disabled = $('lcn-live').disabled = wait;
-  $('lcn-private').firstChild.textContent = LCN.op === 'private' ? 'Starting…' : 'Private notes';
+  $('lcn-private').firstChild.textContent = LCN.op === 'private' ? 'Starting…' : 'Personal notes';
   $('lcn-live-t').textContent = LCN.op === 'start' ? 'Starting…' : priv ? 'Switch to Live class notes' : 'Live class notes';
   $('lcn-off-err').textContent = b ? '' : $('lcn-err').textContent;
   btn.classList.toggle('on', !!b);
