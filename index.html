@@ -187,11 +187,13 @@ html:has(body.dark){background:var(--dark)}
 /* Live class notes (Dec 11) */
 .lcn-btn{min-height:52px;font-size:16px}
 .lcn-btn.on{border-color:#8FA8F0;background:#1F2A44}
-#lcn-off-err:empty{display:none}
-.lcn-picks{display:grid;gap:10px}
-.lcn-picks button{text-align:left;padding:14px 16px;border-radius:12px;border:1.5px solid #8FA8F0;background:rgba(255,255,255,.06);color:inherit;font:inherit;cursor:pointer}
-.lcn-picks button[hidden]{display:none}.lcn-picks button:hover{background:#1F2A44}.lcn-picks button:disabled{opacity:.6;cursor:default}
-.lcn-picks b{display:block;font-size:17px}.lcn-picks span{display:block;font-size:14px;line-height:1.4;margin-top:2px;color:var(--dmute)}
+#lcn-off-err:empty,#lcn-off-sub:empty,#lcn-err{display:none}
+.lcn-kind{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1.5px solid rgba(255,255,255,.22);border-radius:12px}.lcn-kind[hidden]{display:none}
+.lcn-kind>div{flex:1;min-width:0}.lcn-kind b{font-size:17px}.lcn-kind .btn{flex:none;width:auto;min-width:90px;min-height:46px;padding:0 16px;font-size:16px}
+.lcn-kind.on{border-color:#7FD6A0;background:rgba(127,214,160,.12)}
+.lcn-kind i{display:none;margin-left:8px;padding:1px 9px;border-radius:10px;background:#7FD6A0;color:#0E2A19;font-size:13px;font-weight:700;font-style:normal}.lcn-kind.on i{display:inline-block}
+.lcn-kind span{display:block;font-size:14px;line-height:1.4;margin-top:2px;color:var(--dmute)}
+.lcn-kind .btn.red{border-color:#E0786F;color:#F2A59E}
 .lcn{display:flex;flex-direction:column;gap:12px;border:1.5px solid #8FA8F0}
 .lcn[hidden]{display:none}
 .lcn-title{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:700}
@@ -200,7 +202,6 @@ html:has(body.dark){background:var(--dark)}
 .lcn-stats{display:flex;gap:10px}.lcn-stats>div{flex:1;background:rgba(255,255,255,.06);border-radius:10px;padding:8px 12px}
 .lcn-stats b{display:block;font-size:20px}.lcn-stats small{color:var(--dmute);font-size:13px}
 .lcn-row{display:flex;gap:10px}.lcn-row .btn{min-height:46px;font-size:15px}
-#lcn-stop.red{border-color:#E0786F;color:#F2A59E}
 .lcn-lbl{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--dmute);margin-bottom:-4px}
 .lcn-seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:rgba(255,255,255,.06);border-radius:12px;padding:4px}
 .lcn-seg button{min-height:40px;border:0;border-radius:9px;background:transparent;color:inherit;font:inherit;font-size:14px;cursor:pointer}
@@ -409,23 +410,16 @@ html:has(body.dark){background:var(--dark)}
     <div class="small center" id="sl-count"></div>
   </div>
   <!-- Live class notes (Dec 11): students write notes together on one board while you teach -->
-  <!-- Off until the teacher taps one (Eran, Dec 27). Open right after Start, so the laptop goes straight to the controls. -->
+  <!-- Off until the teacher starts one (Eran, Dec 27); each has its own Start and Stop, one on at a time (Eran, Dec 28). -->
   <section class="card lcn" id="lcn-off" aria-labelledby="lcn-off-h">
-    <div class="lcn-title"><span class="lcn-dot off" id="lcn-off-dot"></span><span id="lcn-off-h">Turn on class notes</span></div>
-    <div class="small" id="lcn-off-sub"></div>
-    <div class="lcn-picks">
-      <button type="button" id="lcn-private" hidden><b>Personal notes</b><span>Each student types alone. Classmates can't see it.</span></button>
-      <button type="button" id="lcn-live"><b id="lcn-live-t">Live class notes</b><span>Everyone types on one shared board.</span></button>
-    </div>
+    <div class="lcn-title"><span id="lcn-off-h">Class notes</span></div>
+    <div class="lcn-kind" id="lcn-k-personal" role="group" aria-label="Personal notes" hidden><div><b>Personal notes</b><i>On</i><span>Each student types alone. Classmates can't see it.</span></div><button class="btn" type="button" id="lcn-private">Start</button></div>
+    <div class="lcn-kind" id="lcn-k-live" role="group" aria-label="Live class notes"><div><b>Live class notes</b><i>On</i><span id="lcn-live-s"></span></div><button class="btn" type="button" id="lcn-live">Start</button></div>
+    <div class="small" id="lcn-off-sub" role="status"></div>
     <div class="small" id="lcn-off-err" role="alert" style="color:#F5C36B"></div>
+    <button class="btn ghost lcn-btn" id="b-lcn" type="button" hidden>Show Live class notes controls</button>
   </section>
-  <button class="btn ghost lcn-btn" id="b-lcn" type="button" hidden>
-    <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg>
-    <span id="b-lcn-t">Live class notes</span>
-  </button>
   <section class="card lcn" id="lcn" hidden aria-label="Live class notes">
-    <div class="lcn-title"><span class="lcn-dot" id="lcn-dot"></span><span id="lcn-head">Live class notes is on</span></div>
-    <div class="lcn-stats"><div><b id="lcn-joined">0 of 0</b><small>students joined</small></div><div><b id="lcn-notes">0</b><small>notes so far</small></div></div>
     <div class="small" id="lcn-sub">Students open it from their lesson page: Notes activity.</div>
     <div class="small" id="lcn-err" role="alert" style="color:#F5C36B"></div>
     <button class="btn lcn-open" id="lcn-open" type="button">Open teacher view</button>
@@ -442,8 +436,7 @@ html:has(body.dark){background:var(--dark)}
       <button type="button" class="lcn-sw" role="switch" data-k="questions" aria-checked="false" hidden><span>Allow questions</span><i aria-hidden="true"></i></button>
     </div>
     <div class="lcn-row">
-      <button class="btn ghost" id="lcn-stop" type="button" data-nobusy>Stop notes</button>
-      <button class="btn ghost" id="lcn-close" type="button">Minimize</button>
+      <button class="btn ghost" id="lcn-close" type="button">Hide these controls</button>
     </div>
     <div class="lcn-head"><div class="lcn-lbl" id="lcn-plbl">Time out a student</div><button type="button" class="lcn-fold" data-f="people" aria-expanded="true">Hide</button></div>
     <ul class="lcn-notes lcn-people" id="lcn-people" aria-label="Students"></ul>
@@ -1023,7 +1016,7 @@ $('rf-try').onclick = function () { $('rf').hidden = true; $('b-start').click();
 /* ===== Live class notes (Dec 11) =====
    A button on the Recording screen starts the class's live notes board; the panel shows who joined and how many notes,
    with Stop notes / Allow notes and Open teacher view (the teacher's view, in a new tab). Server: action 'board'. */
-var LCN = { board: undefined, open: false, busy: false, op: '', timer: 0, cls: '', pick: '', tick: 0, taps: 0, sending: 0, line: Promise.resolve(), direct: null, recId: '', notes: 'off', canPrivate: false };
+var LCN = { board: undefined, open: false, busy: false, op: '', timer: 0, cls: '', pick: '', tick: 0, taps: 0, sending: 0, line: Promise.resolve(), direct: null, recId: '', notes: 'off', canPrivate: false, tries: 0 };
 /* Speed (Eran, Dec 27: Newest / Most liked / Questions / Themes / All took several seconds from the computer). Taps go straight
    to Notes (~0.1 s) like the phone app's, instead of through Lessons (3 trips, 3-5 s). The pass Lessons hands out with every
    board answer is for this teacher, lasts 4 h, and is kept only in this variable: never saved, never put in a link.
@@ -1036,6 +1029,7 @@ function lcnDirect(op, x) {
   if (op === 'stop' || op === 'reopen') return put(board + '?live=1', { open: op === 'reopen' });
   if (op === 'hide') return put('/v1/teacher/board-notes/' + encodeURIComponent(x.noteId) + '?live=1', { hidden: x.hidden });
   if (op === 'timeout') return put(board + '/timeout', { studentId: x.studentId, 'for': x['for'] === 'back' ? null : x['for'] === 'rest' ? 'rest' : Number(x['for']) });
+  if (op === 'private' || op === 'back' || op === 'privateStop') return lcnNotes(d, 'POST', '/v1/teacher/classes/' + encodeURIComponent(LCN.cls) + '/board/private', { tap: true, back: op === 'back', stop: op === 'privateStop' }, 6000);
   // First grouping is AI (a few seconds). A "no" from Notes is the answer; only a pass or connection problem goes to Lessons.
   if (op === 'themes') return lcnNotes(d, 'POST', board + '/themes', {}, 60000).then(function () {
     if (LCN.board) { LCN.board.themesAt = new Date().toISOString(); LCN.board.settings = LCN.board.settings || {}; LCN.board.settings.screen = 'themes'; }
@@ -1053,15 +1047,15 @@ function lcnNotes(d, method, path, body, ms) {
     .finally(function () { clearTimeout(t); })
     .then(function (r) { if (!r.ok) throw Object.assign(new Error('HTTP ' + r.status), { status: r.status }); return {}; }); // no "board": the panel keeps what it shows
 }
-// op: status | start (Live) | private (Personal notes) | stop | reopen | set (switches / class screen) | hide (a note) | themes (group). set + hide show at once.
+// op: status | start (Live) | private (Personal notes) | back (Personal while Live is on) | privateStop | stop | reopen | set (switches / class screen) | hide (a note) | themes (group). set + hide show at once.
 function lcnCall(op, extra) {
   if (!S || !ME || !ME.token) return Promise.resolve();
   if (LCN.cls !== S.classId) { LCN.cls = S.classId; LCN.board = undefined; LCN.direct = null; }
-  var tap = ['set', 'hide', 'timeout', 'stop', 'reopen'].indexOf(op) >= 0; // these show at once
+  var tap = ['set', 'hide', 'timeout', 'stop', 'reopen', 'private', 'back', 'privateStop'].indexOf(op) >= 0; // these show at once
   var quiet = op === 'status' || tap;
   if (tap) { LCN.taps++; LCN.sending++; $('lcn-err').textContent = ''; }
   // An answer the server gave before the newest tap must not flip a button back.
-  var taps = LCN.taps, early = op === 'status' && LCN.sending > 0, cls = LCN.cls;
+  var taps = LCN.taps, early = op === 'status' && LCN.sending > 0, cls = LCN.cls, recId = LCN.recId;
   if (!quiet) { LCN.busy = true; LCN.op = op; $('lcn-err').textContent = ''; $('lcn-note').textContent = ''; lcnPaint(); }
   var body = { action: 'board', token: ME.token, op: op, classId: S.classId, direct: true };
   for (var k in (extra || {})) body[k] = extra[k];
@@ -1072,18 +1066,22 @@ function lcnCall(op, extra) {
     });
   }
   // One tap at a time, in the order they were made: two quick taps never arrive the wrong way round.
-  var sent = !tap && op !== 'themes' ? lessons() : LCN.line.then(function () {
+  var sent = op === 'start' ? LCN.line.then(lessons) : !tap && op !== 'themes' ? lessons() : LCN.line.then(function () {
     if (cls !== LCN.cls) return {}; // another class by now
     return lcnDirect(op, extra || {}).catch(lessons);
   });
   if (tap) sent = sent.finally(function () { LCN.sending--; });
   if (tap || op === 'themes') LCN.line = sent.catch(function () {});
   return sent.then(function (j) {
-    if (cls !== LCN.cls) return;
-    if ('board' in j && !(quiet && (early || taps !== LCN.taps))) { LCN.board = j.board || null; LCN.notes = j.notes || 'off'; LCN.canPrivate = !!j.canPrivate; }
+    if (cls !== LCN.cls || recId !== LCN.recId) return; // an answer about the last recording
+    // The last class's notes can take a few seconds to end: never show them, ask again soon (Eran, Dec 28).
+    var of = j.board ? j.board.recId : j.recId;
+    if (op === 'status' && of && S && of !== S.recId && LCN.tries++ < 15) { setTimeout(function () { if (recId === LCN.recId && CUR === 'rec') lcnCall('status'); }, 1500); return; }
+    if ('board' in j && !(quiet && (early || taps !== LCN.taps))) { LCN.board = j.board || null; LCN.notes = j.notes || 'off'; LCN.canPrivate = !!(j.board ? j.board.canPrivate : j.canPrivate); }
     if (j.note === 'TOO_FEW_NOTES') $('lcn-note').textContent = 'Themes need a few more notes first.';
     else if (j.note === 'THEMES_FAILED') $('lcn-note').textContent = "Couldn't group the notes just now. Try again in a minute.";
   }).catch(function (e) {
+    if (recId !== LCN.recId) return;
     if (LCN.board === undefined) LCN.board = null;
     if (op !== 'status') $('lcn-err').textContent = e.code === 'NOTES_NOT_SET_UP' ? "Live class notes isn't set up yet." : e.code === 'NOTES_OFF' ? "This class doesn't use Notes, so Personal notes can't start." : "Couldn't reach Teacher's Helper. Try again.";
     if (quiet && op !== 'status') return lcnCall('status'); // put the switches back to what the server has
@@ -1096,31 +1094,23 @@ function lcnSet(set) {
   lcnPaint(); lcnCall('set', { set: set });
 }
 function lcnPaint() {
-  var b = LCN.board, btn = $('b-lcn');
-  // No board: the two choices. Personal notes on: says so, with the way over to Live.
-  var priv = !b && LCN.notes === 'private', wait = LCN.busy || LCN.board === undefined;
-  $('lcn-off').hidden = !!b;
-  $('lcn-off-dot').className = 'lcn-dot' + (priv ? '' : ' off');
-  $('lcn-off-h').textContent = priv ? 'Personal notes are on' : 'Turn on class notes';
-  $('lcn-off-sub').textContent = priv ? 'Students open them from their lesson page. If you switch to Live class notes, what they typed stays private.' : 'Students see nothing until you pick one.';
-  $('lcn-private').hidden = priv || !LCN.canPrivate;
-  $('lcn-private').disabled = $('lcn-live').disabled = wait;
-  $('lcn-private').firstChild.textContent = LCN.op === 'private' ? 'Starting…' : 'Personal notes';
-  $('lcn-live-t').textContent = LCN.op === 'start' ? 'Starting…' : priv ? 'Switch to Live class notes' : 'Live class notes';
-  $('lcn-off-err').textContent = b ? '' : $('lcn-err').textContent;
-  btn.classList.toggle('on', !!b);
-  $('b-lcn-t').textContent = b && b.open ? 'Live class notes · ' + b.joined + ' joined' : 'Live class notes · notes stopped';
-  btn.hidden = !b || LCN.open;
+  var b = LCN.board, live = !!(b && b.open), priv = !b && LCN.notes === 'private', wait = LCN.busy || LCN.board === undefined;
+  function kind(row, btn, name, on, busy) {
+    $(row).className = 'lcn-kind' + (on ? ' on' : '');
+    btn = $(btn); btn.textContent = on ? 'Stop' : busy ? 'Starting…' : 'Start'; btn.className = 'btn' + (on ? ' ghost red' : '');
+    btn.setAttribute('aria-label', (on ? 'Stop ' : 'Start ') + name); btn.disabled = wait;
+  }
+  kind('lcn-k-personal', 'lcn-private', 'Personal notes', priv);
+  kind('lcn-k-live', 'lcn-live', 'Live class notes', live, LCN.op === 'start');
+  $('lcn-k-personal').hidden = !priv && !LCN.canPrivate;
+  $('lcn-live-s').textContent = live ? b.joined + ' of ' + b.students + ' joined · ' + b.notes + (b.notes === 1 ? ' note' : ' notes') : b ? 'Stopped. Students can still read the board.' : 'Everyone types on one shared board.';
+  $('lcn-off-sub').textContent = LCN.board === undefined ? 'Getting ready…' : priv || live ? (LCN.canPrivate ? 'Starting the other one stops this one. What students wrote is kept.' : '') : b ? '' : 'Students see nothing until you start one.';
+  $('lcn-off-err').textContent = $('lcn-err').textContent;
+  $('b-lcn').hidden = !b || LCN.open;
   $('lcn').hidden = !(b && LCN.open);
   if (!b) return;
-  $('lcn-dot').className = 'lcn-dot' + (b.open ? '' : ' off');
-  $('lcn-head').textContent = b.open ? 'Live class notes is on' : 'Notes stopped';
-  $('lcn-joined').textContent = b.joined + ' of ' + b.students;
-  $('lcn-notes').textContent = b.notes;
-  $('lcn-sub').textContent = b.open ? 'Students open it from their lesson page: Notes activity.' : 'Students can still read the notes.';
-  $('lcn-stop').textContent = b.open ? 'Stop notes' : 'Allow notes';
-  $('lcn-stop').className = 'btn ghost' + (b.open ? ' red' : '');
-  $('lcn-stop').disabled = $('lcn-open').disabled = LCN.busy;
+  $('lcn-sub').hidden = !live;
+  $('lcn-open').disabled = LCN.busy;
   var st = b.settings || { anon: false, react: true, copy: false, screen: 'new' };
   Array.prototype.forEach.call($('lcn-seg').children, function (x) {
     var on = st.screen === x.dataset.s;
@@ -1238,10 +1228,16 @@ function lcnStart(op) {
   LCN.open = true; LCN.taps++; // a status asked for before this tap must not undo it
   lcnCall(op);
 }
-$('lcn-live').onclick = function () { lcnStart('start'); };
-$('lcn-private').onclick = function () { lcnStart('private'); };
+// Personal notes on or off shows at once (the tap goes on its way behind it). Starting one stops the other.
+function lcnPersonal(on) {
+  var live = !!(LCN.board && LCN.board.open);
+  if (on && (!rec || rec.state !== 'recording' || !S || S.paused || !micLive())) { recFail(null, 'board'); return; }
+  LCN.board = null; LCN.notes = on ? 'private' : 'off'; LCN.open = true; lcnPaint();
+  lcnCall(!on ? 'privateStop' : live ? 'back' : 'private');
+}
+$('lcn-live').onclick = function () { var b = LCN.board; if (b && b.open) { b.open = false; lcnPaint(); lcnCall('stop'); } else lcnStart('start'); };
+$('lcn-private').onclick = function () { lcnPersonal(!(!LCN.board && LCN.notes === 'private')); };
 $('lcn-close').onclick = function () { LCN.open = false; lcnPaint(); };
-$('lcn-stop').onclick = function () { var b = LCN.board; if (!b) return; b.open = !b.open; lcnPaint(); lcnCall(b.open ? 'reopen' : 'stop'); };
 $('lcn-open').onclick = function () { lcnOpen('board'); };
 $('lcn-captured').onclick = function () { lcnOpen('captured'); };
 function lcnOpen(page) {
@@ -1254,7 +1250,7 @@ function lcnOpen(page) {
 }
 function lcnWatch() {
   // A new recording starts with nothing on and the controls open. (After a pause this is the same recording: leave it as it was.)
-  if (LCN.recId !== S.recId) { LCN.recId = S.recId; LCN.cls = S.classId; LCN.board = undefined; LCN.direct = null; LCN.open = true; LCN.notes = 'off'; LCN.canPrivate = false; LCN.taps++; $('lcn-err').textContent = ''; }
+  if (LCN.recId !== S.recId) { LCN.recId = S.recId; LCN.cls = S.classId; LCN.board = undefined; LCN.direct = null; LCN.open = true; LCN.notes = 'off'; LCN.canPrivate = false; LCN.tries = 0; LCN.taps++; $('lcn-err').textContent = ''; }
   lcnPaint();
   if (LCN.cls !== (S && S.classId) || LCN.board === undefined) lcnCall('status');
   clearInterval(LCN.timer);
