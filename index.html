@@ -105,6 +105,23 @@ input.code:focus{outline:3px solid #9DB2F0;outline-offset:1px}
 .cls span.m{font-size:13px;color:var(--mute)}
 .cls-other{align-self:flex-start;background:none;border:0;padding:6px 0;min-height:36px;color:var(--teal);font-size:14px;font-weight:600;text-decoration:underline}
 .check{display:flex;gap:10px;align-items:center;font-size:15px}
+/* Terms and conditions (Eran, Dec 30) */
+.tm-points{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.tm-points li{display:grid;grid-template-columns:28px 1fr;gap:12px}
+.tm-n{width:28px;height:28px;border-radius:50%;background:var(--teal2);color:var(--teal);font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center}
+.tm-points b{display:block;font-size:16px;line-height:1.35;padding:3px 0 2px}
+.tm-points p{font-size:15px}
+.tm-full{border-top:1px solid var(--line);padding-top:16px}
+.tm-full h2{font-size:18px;margin:0;outline:none}
+.tm-more{justify-self:center;min-height:44px;padding:0 10px;background:none;border:0;color:var(--teal);font-weight:600;font-size:15px}
+.tm-full h3{font-size:15px;margin:16px 0 4px}
+.tm-full p{font-size:14px}
+.tm-foot{position:sticky;bottom:0;margin:0 -22px calc(-1*max(24px,env(safe-area-inset-bottom)));padding:14px 22px max(14px,env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line);display:grid;gap:8px}
+.tm-check{display:flex;gap:12px;align-items:flex-start;font-size:15px;font-weight:600;line-height:1.4;cursor:pointer;padding:4px 0}
+.tm-check input{width:24px;height:24px;margin:0;flex:none;accent-color:var(--teal)}
+.tm-foot .err{min-height:0}.tm-foot .err:empty{display:none}
+#s-terms h1{font-size:26px;outline:none}
+@media (max-height:600px){.tm-foot{position:static}}
 .meter{display:flex;align-items:center;gap:4px;height:30px}
 .meter i{display:block;width:5px;border-radius:3px;background:var(--teal);height:4px;transition:height .08s}
 .dark .meter i{background:#8FA8F0}
@@ -262,6 +279,20 @@ html:has(body.dark){background:var(--dark)}
     <button class="btn" id="b-signin" type="submit">Sign in</button>
   </form>
   <div class="note grow">You only sign in once on this phone.</div>
+</section>
+
+<!-- Terms and conditions, once per teacher (Eran, Dec 30). The words come from the server (Terms.gs). -->
+<section class="screen" id="s-terms">
+  <a class="exit a-back" href="#"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>Back to my teacher app</a>
+  <div><h1 id="tm-title" tabindex="-1"></h1><p id="tm-lead" style="margin-top:6px"></p></div>
+  <ol class="tm-points" id="tm-points"></ol>
+  <div class="tm-full" id="tm-full" hidden></div>
+  <div class="tm-foot grow">
+    <label class="tm-check" id="tm-lab"><input type="checkbox" id="tm-ok"><span id="tm-check"></span></label>
+    <div class="err" id="tm-err" role="alert"></div>
+    <button class="btn" id="b-terms"></button>
+    <button class="tm-more" id="b-tm-full" aria-expanded="false" aria-controls="tm-full">Read the full terms</button>
+  </div>
 </section>
 
 <!-- One-time mic permission -->
@@ -751,9 +782,51 @@ function boot() {
     .catch(function () { if (ME) return resumeOrReady(); LS.set('me', null); show('signin'); });
 }
 function saveMe(j) {
-  ME = { token: j.token || (ME && ME.token), teacher: j.teacher, classes: j.classes };
+  ME = { token: j.token || (ME && ME.token), teacher: j.teacher, classes: j.classes, terms: j.terms || null };
+  // Accepted here but the server hasn't heard (no internet then): send it now, don't ask again.
+  if (ME.terms && LS.get('terms') === termsKey(ME.terms)) termsSend();
+  else if (!ME.terms) LS.set('terms', null);
   LS.set('me', JSON.stringify(ME));
 }
+
+/* ===== Terms and conditions (Eran, Dec 30) =====
+   Asked before the first recording, until this teacher has accepted them anywhere. With no internet the answer waits on this
+   device: the terms never cost her a class. An older server sends no terms, so nothing is asked. */
+function termsKey(t) { return String(ME.token || '').split('.')[0] + ':' + t.v; }
+function termsSend() {
+  var t = ME.terms; ME.terms = null;
+  api({ action: 'acceptTerms', token: ME.token, v: t.v, where: 'recorder' }).then(function () { LS.set('terms', null); })
+    .catch(function (e) { if (e.code === 'TERMS_CHANGED') LS.set('terms', null); }); // new words: asked at the next visit
+}
+var TERMS_NOTE = '';
+function showTerms(note) {
+  var t = ME.terms, box = function (tag, text, cls) { var e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e; };
+  TERMS_NOTE = note || '';
+  $('tm-title').textContent = t.title; $('tm-lead').textContent = t.lead; $('tm-check').textContent = t.check; $('b-terms').textContent = t.button;
+  $('tm-points').replaceChildren.apply($('tm-points'), t.points.map(function (p, i) {
+    var li = document.createElement('li'), d = document.createElement('div'), n = box('span', i + 1, 'tm-n'); n.setAttribute('aria-hidden', 'true');
+    d.append(box('b', p[0]), box('p', p[1])); li.append(n, d); return li;
+  }));
+  $('tm-full').replaceChildren(box('h2', 'Full terms and conditions')); $('tm-full').firstChild.tabIndex = -1; tmFull(false);
+  t.sections.forEach(function (p) { $('tm-full').append(box('h3', p[0]), box('p', p[1])); });
+  $('tm-full').append(box('p', 'Last updated ' + t.updated + '.'));
+  $('tm-ok').checked = false; $('tm-err').textContent = '';
+  show('terms'); $('tm-title').focus();
+}
+function tmFull(on) {
+  $('tm-full').hidden = !on; $('b-tm-full').setAttribute('aria-expanded', on); $('b-tm-full').textContent = on ? 'Hide the full terms' : 'Read the full terms';
+}
+$('b-tm-full').onclick = function () {
+  var on = $('tm-full').hidden; tmFull(on);
+  if (on) { $('tm-full').scrollIntoView(); $('tm-full').firstChild.focus({ preventScroll: true }); } else window.scrollTo(0, 0);
+};
+$('tm-ok').onchange = function () { $('tm-err').textContent = ''; };
+$('b-terms').onclick = function () {
+  if (!$('tm-ok').checked) { $('tm-err').textContent = 'Tick the box to accept.'; $('tm-ok').focus(); return; }
+  LS.set('terms', termsKey(ME.terms));
+  termsSend(); LS.set('me', JSON.stringify(ME));
+  toReady(TERMS_NOTE);
+};
 function refreshMe() {
   return api({ action: 'me', token: ME.token }).then(saveMe).catch(function (e) {
     if (e.code === 'SIGN_IN') { ME = null; LS.set('me', null); throw e; }
@@ -805,6 +878,7 @@ $('f-signin').addEventListener('submit', function (ev) {
 
 /* ===== Ready ===== */
 function toReady(note) {
+  if (ME.terms) { showTerms(note); return; }
   $('ready-note').hidden = !note; if (note) $('ready-note').textContent = note;
   $('t-name').textContent = ME.teacher.displayName || '';
   var ids = ME.classes.map(function (c) { return c.id; });
