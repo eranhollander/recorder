@@ -783,13 +783,25 @@ var stream = null, ac = null, analyser = null, levelTimer = 0;
 var rec = null, segStart = 0, segTimer = 0, tick = 0, wake = null;
 
 /* ===== The page's address (Jan 1, 2027) =====
-   Teachers see app.wholesson.com/recorder/. This page's old GitHub address moves there by itself, unless a class is still
-   waiting on this computer: what is saved here can be sent only from here, so it stays until that is done. */
-var HOME = 'https://app.wholesson.com/recorder/', OLD_HOME = /\.github\.io$/.test(location.hostname);
+   Teachers see app.wholesson.com/recorder/. What a computer saved under the old GitHub address can be seen and sent only from
+   there. So: the old address moves here by itself unless a class is still waiting on this computer, and the first time this
+   computer opens the new address it looks at the old one once (a blink). If GitHub can't be reached, it goes on without. */
+var HOME = 'https://app.wholesson.com/recorder/', OLD_PAGE = 'https://eranhollander.github.io/recorder/';
 function moveHome() {
-  if (!OLD_HOME) return Promise.resolve(false);
-  return getSessions().then(function (l) { return !(l || []).length; }, function () { return true; })
-    .then(function (go) { if (go) location.replace(HOME + location.search + location.hash); return go; });
+  var old = location.href.indexOf(OLD_PAGE) === 0, h = location.hash.slice(1), moved = /(^|&)moved=1(&|$)/.test(h);
+  if (old) {
+    return getSessions().then(function (l) { return !(l || []).length; }, function () { return true; })
+      .then(function (go) { if (go) location.replace(HOME + location.search + '#' + (h ? h + '&' : '') + 'moved=1'); return go; });
+  }
+  if (moved) { LS.set('moved', '1'); return Promise.resolve(false); }
+  if (location.href.indexOf(HOME) !== 0 || LS.get('moved')) return Promise.resolve(false);
+  var ctl = new AbortController(), t = setTimeout(function () { ctl.abort(); }, 4000);
+  return fetch(OLD_PAGE, { signal: ctl.signal }).then(function (r) { return r.ok ? r.text() : ''; }).catch(function () { return ''; })
+    .then(function (page) {
+      clearTimeout(t);
+      if (page.indexOf('function moveHome') < 0) return false;   // blocked, offline, or a page that wouldn't send her back
+      location.replace(OLD_PAGE + location.search + location.hash); return true;
+    });
 }
 /* On our own address the teacher page's sign-in is right here: use it before asking for a code. */
 function codeHere() {
