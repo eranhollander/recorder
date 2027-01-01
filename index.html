@@ -315,7 +315,7 @@ html:has(body.dark){background:var(--dark)}
   <div class="done-note" id="ready-note" role="status" hidden>Recording deleted</div>
   <div class="hs" id="hs-card" hidden>
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
-      <div style="font-size:16px;font-weight:700;line-height:1.35;color:#2F343C">Download the Teacher's Helper app</div>
+      <div style="font-size:16px;font-weight:700;line-height:1.35;color:#2F343C">Download the Wholesson app</div>
       <button class="hs-x" id="hs-later" aria-label="Not now"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
     </div>
     <div style="font-size:14px;line-height:1.5">Record your classes from the app on your iPhone or Android phone.</div>
@@ -686,7 +686,11 @@ html:has(body.dark){background:var(--dark)}
 <script>
 'use strict';
 /* ===== Settings ===== */
-var API = 'https://script.google.com/macros/s/AKfycbyRgJGynt4U_Fbi5pNQZEYkDFj-sMdBNARISFwWiSidrlE9Y660j34d05Uu9xAlqHB3/exec';
+var API = 'https://app.wholesson.com/teacher';
+/* The old Google address passes everything on to our server. Only for a browser signed in before the move (Dec 31, 2026,
+   6:10 PM ET): our server can't read that sign-in, Google can. The first answer brings a new one; then all goes straight. */
+var OLD_API = 'https://script.google.com/macros/s/AKfycbyRgJGynt4U_Fbi5pNQZEYkDFj-sMdBNARISFwWiSidrlE9Y660j34d05Uu9xAlqHB3/exec', MOVED_AT = 1798758622514;
+function apiFor(body) { var p = String(body.token || '').split('.'); return p.length === 3 && Number(p[1]) < MOVED_AT ? OLD_API : API; }
 var TEACHER_APP = API;
 var SEG_MS = (Number(new URLSearchParams(location.search).get('seg')) || 240) * 1000;   // one audio part every 4 minutes (?seg= for testing)
 var BITRATE = 32000;          // ~0.24 MB a minute
@@ -722,12 +726,12 @@ var CUR = '';
 function api(body) {
   var ctl = window.AbortController ? new AbortController() : null;
   var t = ctl ? setTimeout(function () { ctl.abort(); }, body.action === 'chunk' ? 60000 : 25000) : 0;
-  return fetch(API, { method: 'POST', body: JSON.stringify(body), redirect: 'follow', signal: ctl ? ctl.signal : undefined })
+  return fetch(apiFor(body), { method: 'POST', body: JSON.stringify(body), redirect: 'follow', signal: ctl ? ctl.signal : undefined })
     .finally(function () { clearTimeout(t); })
     .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
     .then(function (j) { if (!j.ok) { var e = new Error(j.error || 'SERVER'); e.code = j.error; throw e; } return j; });
 }
-function backUrl() { return LS.get('back') || TEACHER_APP; }
+function backUrl() { var b = LS.get('back'); return b && !/^https:\/\/script\.google\.com\//.test(b) ? b : TEACHER_APP; }
 
 /* ===== Storage for audio parts (IndexedDB) ===== */
 var DB = null;
