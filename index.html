@@ -35,7 +35,7 @@ p{margin:0;font-size:16px;line-height:1.5;color:var(--mute)}
 .dark p{color:#D4D1C9}
 .btn{min-height:56px;border-radius:14px;border:none;background:var(--teal);color:#fff;font-weight:700;font-size:17px;display:flex;align-items:center;justify-content:center;gap:10px;padding:8px 16px;text-decoration:none;width:100%}
 .btn:disabled{opacity:.6}
-/* Every tap shows (Eran, Nov 30): press = shrink + darken; a busy button shows a spinner and ignores more taps */
+/* Every tap shows (Nov 30): press = shrink + darken; a busy button shows a spinner and ignores more taps */
 .btn,.hs-x,.exit{transition:transform .08s ease,filter .08s ease;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .btn:active,.btn.pressed,.hs-x:active,.exit:active{transform:scale(.96);filter:brightness(.85)}
 .btn.busy{pointer-events:none;filter:brightness(.92)}
@@ -68,7 +68,7 @@ p{margin:0;font-size:16px;line-height:1.5;color:var(--mute)}
 .rf-box .rf-strong{font-weight:700;color:var(--red);font-size:16px}
 .rf-box .small{color:var(--mute);font-size:13px}
 .rf-box .btn{margin-top:4px}
-/* "Tell the class you're recording", before every recording (Eran, Dec 31) */
+/* "Tell the class you're recording", before every recording (Dec 31) */
 .rf{overflow-y:auto}.rf-box{margin:auto}
 .an-ico{background:#E8EEFC;color:var(--teal)}
 .rf-box .an-say{background:#F2F4F8;border-radius:14px;padding:16px;font-size:19px;font-weight:600;line-height:1.45}
@@ -109,7 +109,7 @@ input.code:focus{outline:3px solid #9DB2F0;outline-offset:1px}
 .cls span.m{font-size:13px;color:var(--mute)}
 .cls-other{align-self:flex-start;background:none;border:0;padding:6px 0;min-height:36px;color:var(--teal);font-size:14px;font-weight:600;text-decoration:underline}
 .check{display:flex;gap:10px;align-items:center;font-size:15px}
-/* Terms and conditions (Eran, Dec 30) */
+/* Terms and conditions (Dec 30) */
 .tm-points{list-style:none;margin:0;padding:0;display:grid;gap:14px}
 .tm-points li{display:grid;grid-template-columns:28px 1fr;gap:12px}
 .tm-n{width:28px;height:28px;border-radius:50%;background:var(--teal2);color:var(--teal);font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center}
@@ -184,7 +184,7 @@ input.code:focus{outline:3px solid #9DB2F0;outline-offset:1px}
 .thumb .tl{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:13px;font-weight:600}
 .thumb button{background:none;border:none;color:#FFB4AB;font-size:13px;font-weight:600;min-height:32px;padding:0 2px}
 .thumb .sent{color:var(--dmute);font-size:12px;font-weight:500}
-/* Slide snapshots from a laptop (Eran, Dec 10) */
+/* Slide snapshots from a laptop (Dec 10) */
 .tg{width:52px;height:32px;border-radius:16px;border:none;background:#B9BEC6;position:relative;flex-shrink:0;padding:0}
 .tg:after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:left .15s}
 .tg[aria-pressed=true]{background:var(--teal)}.tg[aria-pressed=true]:after{left:23px}
@@ -248,7 +248,7 @@ html:has(body.dark){background:var(--dark)}
 .lcn-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.lcn-head .lcn-lbl{margin-bottom:0}
 .lcn-fold{border:0;background:none;color:#A9BCF5;font:inherit;font-size:15px;min-height:36px;padding:0 2px;cursor:pointer}
 .lcn-links{display:flex;flex-wrap:wrap;gap:4px 18px}.lcn-links button{border:0;background:none;color:#A9BCF5;font:inherit;font-size:15px;min-height:36px;padding:0;cursor:pointer}.lcn-links button:disabled{color:#7C879C;cursor:default}
-/* Logo (Eran's animated version, Dec 23): bars talk, the line writes "abc", it rests as the full logo, then plays again (8 s).
+/* Logo ( animated version, Dec 23): bars talk, the line writes "abc", it rests as the full logo, then plays again (8 s).
    Without animation (old browser, "reduce motion") it is simply the full logo, never an empty blue square. */
 .thl { display: block; flex-shrink: 0; }
 .thl-m, .thl-c, .thl [class^="thl-b"] { animation: 8s ease-in-out var(--thl-at, 0s) infinite; }
@@ -285,7 +285,7 @@ html:has(body.dark){background:var(--dark)}
   <div class="note grow">You only sign in once on this phone.</div>
 </section>
 
-<!-- Terms and conditions, once per teacher (Eran, Dec 30). The words come from the server (Terms.gs). -->
+<!-- Terms and conditions, once per teacher (Dec 30). The words come from the server (Terms.gs). -->
 <section class="screen" id="s-terms">
   <a class="exit a-back" href="#"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>Back to my teacher app</a>
   <div><h1 id="tm-title" tabindex="-1"></h1><p id="tm-lead" style="margin-top:6px"></p></div>
@@ -360,7 +360,7 @@ html:has(body.dark){background:var(--dark)}
   <button class="btn rec grow" id="b-start" data-nobusy>Start recording</button>
 </section>
 
-<!-- "Recording couldn't start" (Eran, Dec 12) -->
+<!-- "Recording couldn't start" (Dec 12) -->
 <div class="rf" id="rf" hidden>
   <div class="rf-box" role="alertdialog" aria-modal="true" aria-labelledby="rf-title" aria-describedby="rf-how">
     <div class="rf-ico" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v4"/><path d="M3 3l18 18"/></svg></div>
@@ -373,7 +373,7 @@ html:has(body.dark){background:var(--dark)}
   </div>
 </div>
 
-<!-- Before every recording: tell the class (Eran, Dec 31). Same words as the phone app and Terms.gs. -->
+<!-- Before every recording: tell the class (Dec 31). Same words as the phone app and Terms.gs. -->
 <div class="rf" id="an" hidden>
   <div class="rf-box" role="dialog" aria-modal="true" aria-labelledby="an-title" aria-describedby="an-what">
     <div class="rf-ico an-ico" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11v3a1 1 0 0 0 1 1h3l8 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M19 9.5a4 4 0 0 1 0 6"/></svg></div>
@@ -457,7 +457,7 @@ html:has(body.dark){background:var(--dark)}
     <div class="small center" id="sl-count"></div>
   </div>
   <!-- Live class notes (Dec 11): students write notes together on one board while you teach -->
-  <!-- Off until the teacher starts one (Eran, Dec 27); each has its own Start and Stop, one on at a time (Eran, Dec 28). -->
+  <!-- Off until the teacher starts one (Dec 27); each has its own Start and Stop, one on at a time (Dec 28). -->
   <section class="card lcn" id="lcn-off" aria-labelledby="lcn-off-h">
     <div class="lcn-title"><span id="lcn-off-h">Class notes</span></div>
     <div class="lcn-kind" id="lcn-k-personal" role="group" aria-label="Personal notes" hidden><div><b>Personal notes</b><i>On</i><span>Each student types alone. Classmates can't see it.</span></div><button class="btn" type="button" id="lcn-private">Start</button></div>
@@ -595,7 +595,7 @@ html:has(body.dark){background:var(--dark)}
   </div>
 </section>
 
-<!-- A call (or another app) took the mic (Eran, Nov 29) -->
+<!-- A call (or another app) took the mic (Nov 29) -->
 <section class="screen" id="s-call">
   <div class="top"><span class="dot paused">Not recording</span><span class="small" id="cl-class"></span></div>
   <div class="callbox" role="alert">
@@ -623,7 +623,7 @@ html:has(body.dark){background:var(--dark)}
   </div>
 </section>
 
-<!-- Sending (Eran, Nov 30: show it's working, and make "keep it open" impossible to miss) -->
+<!-- Sending (Nov 30: show it's working, and make "keep it open" impossible to miss) -->
 <section class="screen" id="s-sending">
   <div class="small" style="text-align:right" id="sd-class"></div>
   <div class="ring" role="progressbar" aria-label="Upload progress" aria-valuemin="0" aria-valuemax="100" id="sd-ring">
@@ -777,16 +777,32 @@ var partsOf = function (id) { return allPartsOf(id).then(function (l) { return (
 var ME = null;            // {token, teacher, classes}
 var SEL = null;           // selected class id
 var ASK_CLASS = null;     // class sent by the teacher app's class page (used once, only if it's one of hers)
-var LOCKED = null;        // that class: shown alone, no picking (Eran, Dec 13), until she taps "Pick a different class"
+var LOCKED = null;        // that class: shown alone, no picking (Dec 13), until she taps "Pick a different class"
 var S = null;             // current session (also saved in IndexedDB)
 var stream = null, ac = null, analyser = null, levelTimer = 0;
 var rec = null, segStart = 0, segTimer = 0, tick = 0, wake = null;
 
+/* ===== The page's address (Jan 1, 2027) =====
+   Teachers see app.wholesson.com/recorder/. This page's old GitHub address moves there by itself, unless a class is still
+   waiting on this computer: what is saved here can be sent only from here, so it stays until that is done. */
+var HOME = 'https://app.wholesson.com/recorder/', OLD_HOME = /\.github\.io$/.test(location.hostname);
+function moveHome() {
+  if (!OLD_HOME) return Promise.resolve(false);
+  return getSessions().then(function (l) { return !(l || []).length; }, function () { return true; })
+    .then(function (go) { if (go) location.replace(HOME + location.search + location.hash); return go; });
+}
+/* On our own address the teacher page's sign-in is right here: use it before asking for a code. */
+function codeHere() {
+  var code = ''; try { code = location.origin === new URL(API).origin && localStorage.getItem('th-teacher-code') || ''; } catch (e) {}
+  return code ? api({ action: 'signIn', code: code }).then(saveMe) : Promise.reject(new Error('SIGN_IN'));
+}
+
 /* ===== Start up ===== */
-function boot() {
+function boot() { moveHome().then(function (gone) { if (!gone) boot_(); }); }
+function boot_() {
   var h = new URLSearchParams(location.hash.slice(1));
   if (h.get('back')) LS.set('back', h.get('back'));
-  // "Record a class" on a class page in the teacher app sends that class, so it's already picked here (Eran, Dec 13).
+  // "Record a class" on a class page in the teacher app sends that class, so it's already picked here (Dec 13).
   ASK_CLASS = h.get('class') || null;
   var pass = h.get('pass');
   if (location.hash) history.replaceState(null, '', location.pathname + location.search);
@@ -795,8 +811,8 @@ function boot() {
   if (cached) { try { ME = JSON.parse(cached); } catch (e) { ME = null; } }
 
   var go = pass
-    ? api({ action: 'exchange', pass: pass }).then(saveMe).catch(function (e) { if (!ME) throw e; return refreshMe(); })
-    : (ME ? refreshMe() : Promise.reject(new Error('SIGN_IN')));
+    ? api({ action: 'exchange', pass: pass }).then(saveMe).catch(function () { return ME ? refreshMe() : codeHere(); })
+    : (ME ? refreshMe() : codeHere());
 
   go.then(function () { return resumeOrReady(); })
     .catch(function () { if (ME) return resumeOrReady(); LS.set('me', null); show('signin'); });
@@ -809,7 +825,7 @@ function saveMe(j) {
   LS.set('me', JSON.stringify(ME));
 }
 
-/* ===== Terms and conditions (Eran, Dec 30) =====
+/* ===== Terms and conditions (Dec 30) =====
    Asked before the first recording, until this teacher has accepted them anywhere. With no internet the answer waits on this
    device: the terms never cost her a class. An older server sends no terms, so nothing is asked. */
 function termsKey(t) { return String(ME.token || '').split('.')[0] + ':' + t.v; }
@@ -982,7 +998,7 @@ $('b-mic').onclick = function () {
       : "Couldn't open the mic. Check it's plugged in and try again.";
   });
 };
-// Mic not available: a red card with a "!" (Eran, Dec 12: it looked the same as a working mic).
+// Mic not available: a red card with a "!" (Dec 12: it looked the same as a working mic).
 function micFailed(e) {
   $('mic-card').classList.add('bad');
   $('mic-card').setAttribute('role', 'alert');
@@ -1064,7 +1080,7 @@ $('b-start').onclick = function () {
   if (!window.MediaRecorder) { $('ready-err').textContent = "This browser can't record. Please use Chrome."; return; }
   $('an').hidden = false; AN_AT = Date.now(); $('an-title').focus();
 };
-/* Tell the class (Eran, Dec 31): asked before every new recording. Not after a pause or a call, and not on "Try again"
+/* Tell the class (Dec 31): asked before every new recording. Not after a pause or a call, and not on "Try again"
    when recording couldn't start: she has already told them. */
 var AN_AT = 0;
 function anClose() { $('an').hidden = true; try { $('b-start').focus(); } catch (x) {} }
@@ -1107,7 +1123,7 @@ function startClass() {
 function micLive() {
   return !!(stream && stream.getAudioTracks().some(function (t) { return t.readyState === 'live' && t.enabled; }));
 }
-/* "Recording couldn't start" pop-up (Eran, Dec 12). Shown for any mic or recorder error, and if Live class notes
+/* "Recording couldn't start" pop-up (Dec 12). Shown for any mic or recorder error, and if Live class notes
    is pressed while nothing is recording. Live class notes can only start from the Recording screen, which only
    shows once the recorder is really running. */
 function recFail(e, why) {
@@ -1132,7 +1148,7 @@ $('rf-try').onclick = function () { $('rf').hidden = true; startClass(); };
    A button on the Recording screen starts the class's live notes board; the panel shows who joined and how many notes,
    with Stop notes / Allow notes and Open teacher view (the teacher's view, in a new tab). Server: action 'board'. */
 var LCN = { board: undefined, open: false, busy: false, op: '', timer: 0, cls: '', pick: '', tick: 0, taps: 0, sending: 0, line: Promise.resolve(), direct: null, recId: '', notes: 'off', canPrivate: false, tries: 0 };
-/* Speed (Eran, Dec 27: Newest / Most liked / Questions / Themes / All took several seconds from the computer). Taps go straight
+/* Speed (Dec 27: Newest / Most liked / Questions / Themes / All took several seconds from the computer). Taps go straight
    to Notes (~0.1 s) like the phone app's, instead of through Lessons (3 trips, 3-5 s). The pass Lessons hands out with every
    board answer is for this teacher, lasts 4 h, and is kept only in this variable: never saved, never put in a link.
    Anything Notes doesn't take (old pass, class ended, no signal) goes through Lessons as before. */
@@ -1189,7 +1205,7 @@ function lcnCall(op, extra) {
   if (tap || op === 'themes') LCN.line = sent.catch(function () {});
   return sent.then(function (j) {
     if (cls !== LCN.cls || recId !== LCN.recId) return; // an answer about the last recording
-    // The last class's notes can take a few seconds to end: never show them, ask again soon (Eran, Dec 28).
+    // The last class's notes can take a few seconds to end: never show them, ask again soon (Dec 28).
     var of = j.board ? j.board.recId : j.recId;
     if (op === 'status' && of && S && of !== S.recId && LCN.tries++ < 15) { setTimeout(function () { if (recId === LCN.recId && CUR === 'rec') lcnCall('status'); }, 1500); return; }
     if ('board' in j && !(quiet && (early || taps !== LCN.taps))) { LCN.board = j.board || null; LCN.notes = j.notes || 'off'; LCN.canPrivate = !!(j.board ? j.board.canPrivate : j.canPrivate); }
@@ -1239,7 +1255,7 @@ function lcnPaint() {
   document.querySelector('.lcn-sw[data-k="questions"]').hidden = typeof st.questions !== 'boolean';
   Array.prototype.forEach.call($('lcn-seg').children, function (x) { if (x.dataset.s === 'sure') x.textContent = b.questions ? 'Questions · ' + b.questions : 'Questions'; });
   $('lcn-captured').hidden = b.open;
-  // Eran (Dec 13): needs that day's lesson posted; until then it's grayed out, not clickable.
+  //  (Dec 13): needs that day's lesson posted; until then it's grayed out, not clickable.
   $('lcn-captured').disabled = LCN.busy || !b.lessonReady;
   $('lcn-captured').textContent = b.lessonReady ? 'What the class captured' : 'What the class captured · after the lesson is posted';
   var list = $('lcn-list'), rec = b.recent || [], outN = {};
@@ -1259,7 +1275,7 @@ function lcnPaint() {
   lcnPeople(b);
   lcnFoldPaint();
 }
-/* Hide / Show for the Time out and Notes lists (Eran, Dec 23), remembered on this computer. */
+/* Hide / Show for the Time out and Notes lists (Dec 23), remembered on this computer. */
 var LCN_FOLD = (function () { try { return JSON.parse(localStorage.getItem('th-board-fold') || '{}') || {}; } catch (e) { return {}; } })();
 function lcnFoldPaint() {
   var ppl = (LCN.board && LCN.board.people) || [];
@@ -1272,7 +1288,7 @@ function lcnFoldPaint() {
 document.querySelectorAll('.lcn-fold').forEach(function (x) {
   x.onclick = function () { LCN_FOLD[x.dataset.f] = !LCN_FOLD[x.dataset.f]; try { localStorage.setItem('th-board-fold', JSON.stringify(LCN_FOLD)); } catch (e) {} lcnFoldPaint(); };
 });
-/* Time out on the remote (Eran, Dec 23): the same choices as the teacher's board (5 / 10 minutes, rest of class, Let back in). */
+/* Time out on the remote (Dec 23): the same choices as the teacher's board (5 / 10 minutes, rest of class, Let back in). */
 function lcnOut(p) { return !!p.until && Date.parse(p.until) > Date.now(); }
 function lcnLeft(p) {
   if (p.rest) return 'Timed out · rest of class';
@@ -1376,7 +1392,7 @@ function lcnWatch() {
 }
 // Starts the recorder FIRST and checks it is really recording; only then shows the Recording screen
 // (where Live class notes lives). Throws if the mic can't record, so callers can show "Recording couldn't start".
-// (Eran, Dec 12: a laptop with no mic still reached Live class notes; a whole class of notes with no recording.)
+// (Dec 12: a laptop with no mic still reached Live class notes; a whole class of notes with no recording.)
 function beginRecording() {
   if (!micLive()) throw Object.assign(new Error('No microphone is recording.'), { name: 'NotFoundError' });
   newSegment();
@@ -1513,7 +1529,7 @@ function savedLine() {
   if (msg) $('r-warn-text').textContent = msg;
 }
 
-/* ===== A call or another app took the mic (Eran, Nov 29) =====
+/* ===== A call or another app took the mic (Nov 29) =====
  * iPhone: a call takes the mic and it never comes back by itself (the meter freezes, nothing records).
  * Android: a ringing call doesn't take the mic; answering one may.
  * We stop the clock where the audio stopped, send what we have right away, and show the red call screen.
@@ -1617,7 +1633,7 @@ $('b-call-end').onclick = function () {
   if (CAM_MODE === 'off') finishFlow(); else showBoard();
 };
 
-/* ===== "Download the app" card (Eran, Dec 7; replaces the Nov 29 add-to-home-screen card) =====
+/* ===== "Download the app" card (Dec 7; replaces the Nov 29 add-to-home-screen card) =====
  * Phones only, at the top of "Which class?". Shows every visit (also when opened from an old
  * home-screen icon); the X hides it for this visit only. The store links are empty until the apps
  * are live: while both are empty, the badges are greyed out and "Coming soon" shows.
@@ -1651,7 +1667,7 @@ function hsHide() { HS_OFF = true; $('hs-card').hidden = true; }
 window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); });
 $('hs-later').onclick = hsHide;
 
-/* ===== The icon always lands on "Which class?" (Eran, Dec 1) =====
+/* ===== The icon always lands on "Which class?" (Dec 1) =====
  * A phone keeps a home-screen app where it was left, so tapping the icon hours later
  * brought back an old screen. Two fixes:
  * 1. Opened from the icon, "Back to my teacher app" opens in the phone's browser, so the icon's
@@ -1680,7 +1696,7 @@ window.addEventListener('pagehide', function () { if (!HIDDEN_AT) HIDDEN_AT = Da
 window.addEventListener('pageshow', function (e) { if (e.persisted) awayCheck(); });
 if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js').catch(function () {}); } catch (e) {} }
 
-/* ===== Sending screen + pressed buttons (Eran, Nov 30) =====
+/* ===== Sending screen + pressed buttons (Nov 30) =====
  * A class with 3 board photos took ~35 s to send with nothing moving on screen.
  * Now: a spinning ring with %, what is being sent right now ("Board photo 2 of 3"), a running timer,
  * a big "Keep this screen open" box, and a "slow connection" line after 20 s. The screen also stays awake. */
@@ -1745,7 +1761,7 @@ window.addEventListener('focus', function () { if (S && S.call) callCheck(); });
 window.addEventListener('pageshow', function () { if (S && S.call) callCheck(); });
 window.addEventListener('beforeunload', function (e) { if (S && rec && !S.paused) { e.preventDefault(); e.returnValue = ''; } });
 
-/* ===== Board photos (Eran, Nov 28) =====
+/* ===== Board photos (Nov 28) =====
  * The camera lives inside this page, so the mic keeps recording while she snaps the board.
  * Ready runs a camera + mic check: if opening the camera stops the mic on this phone (seen on some
  * iPhones), photos move to the end of class only. Modes: live (snap during class), end (only after
@@ -1837,7 +1853,7 @@ function camBrokeMic() {
 }
 
 function photoCount() { return ((S && S.thumbs) || []).length; }
-// Photos + slides per class (Eran, Dec 10: 20, same as the lesson builder uses). At the limit we say so,
+// Photos + slides per class (Dec 10: 20, same as the lesson builder uses). At the limit we say so,
 // so nothing is dropped without her knowing.
 var PHOTO_LIMIT = 20, LIMIT_MSG = "That's 20 pictures, our limit for now.";
 function photoFull() { return photoCount() >= PHOTO_LIMIT; }
@@ -1998,7 +2014,7 @@ $('b-ph-send').onclick = function () { finishFlow(); };
 $('b-ph-more').onclick = function () { openCamera('end'); };
 
 // Board photos taken during class go up as soon as she keeps them (after the Retake/Keep moment), while she
-// keeps teaching (Eran, Nov 30: the end-of-class send took ~35 s, ~27 s of it photos). Photos taken after
+// keeps teaching (Nov 30: the end-of-class send took ~35 s, ~27 s of it photos). Photos taken after
 // "class is over" still wait for "Done, send it", so they can be removed from the list until then.
 // Older servers answer BAD_ACTION: the photos stay on the phone and the class is still sent.
 function sendPhotos(s, token) {
@@ -2031,13 +2047,13 @@ function sentPhoto(id, ph) {
   });
 }
 
-/* ===== Slide snapshots from a laptop (Eran + Jamie at Rashi, Dec 10) =====
+/* ===== Slide snapshots from a laptop (Dec 10) =====
  * After Start she shares the tab (or window) with her slides once. A snapshot is a frame of that live
  * picture, saved like a board photo (kind 'class', stamped with the recording time) and sent while she teaches.
  * Chrome, Edge, Firefox 151+: a small floating camera button (Document Picture-in-Picture) that stays on top
  * of every tab and app; one click saves the slide. Safari has no floating window and a page can't hear keys
  * pressed in another tab, so: Cmd+1 jumps to this tab (tab 1) and saves the slide that was showing just before,
- * Cmd+2 goes back. Nothing is saved automatically (Eran: she needs one or two slides, not all of them). */
+ * Cmd+2 goes back. Nothing is saved automatically (she needs one or two slides, not all of them). */
 var SL = { state: 'none', stream: null, track: null, pip: null, buf: null, bufAt: 0, bufTimer: 0, last: 0, lastPh: null, toastT: 0 };
 var SL_PIP_OK = 'documentPictureInPicture' in window;
 var SL_TABS = 'CaptureController' in window; // Chrome/Edge can share one tab; Safari and Firefox share a window
@@ -2317,7 +2333,7 @@ function slKeysErr(msg) {
 }
 // "Away" = this tab hidden (Cmd+2) or Safari not the front app (she clicked PowerPoint). "Back" = Cmd+1, clicking Safari
 // in the Dock, or Cmd+Tab to Safari. Visibility and focus both fire on a tab switch: only the first one counts.
-// Eran, Dec 12: coming back never saves by itself (it could be an email or grades). Show the picture; Save keeps it.
+// Dec 12: coming back never saves by itself (it could be an email or grades). Show the picture; Save keeps it.
 function slOffer(c) {
   SL.offer = c;
   $('sl-offer-img').src = c.toDataURL('image/jpeg', 0.7);
@@ -2344,7 +2360,7 @@ function slAwayBack(away) {
     slOfferClose();
     SLW.hiddenAt = Date.now();
     SL.buf = null; clearInterval(SL.bufTimer);
-    // Also keep frames from the <video> (the way that worked in Eran's Safari test), in case the worker has none.
+    // Also keep frames from the <video> (the way that worked in  Safari test), in case the worker has none.
     var keep = function () { slideFrame().then(function (c) { SL.buf = c; SL.bufAt = Date.now(); }).catch(function () {}); };
     setTimeout(keep, 300);
     SL.bufTimer = setInterval(keep, 700);
