@@ -1054,16 +1054,18 @@ function pickMime() {
   return '';
 }
 $('b-start').onclick = function () {
+  if (STARTING || CUR !== 'ready') return; // Enter pressed again while the mic opens: never ask over a class that is starting
   $('ready-err').textContent = '';
   if (!SEL) { $('ready-err').textContent = 'Pick a class first.'; return; }
   if (!window.MediaRecorder) { $('ready-err').textContent = "This browser can't record. Please use Chrome."; return; }
-  $('an').hidden = false; $('an-title').focus();
+  $('an').hidden = false; AN_AT = Date.now(); $('an-title').focus();
 };
 /* Tell the class (Eran, Dec 31): asked before every new recording. Not after a pause or a call, and not on "Try again"
    when recording couldn't start: she has already told them. */
+var AN_AT = 0;
 function anClose() { $('an').hidden = true; try { $('b-start').focus(); } catch (x) {} }
-$('an-no').onclick = anClose;
-$('an-go').onclick = function () { anClose(); startClass(); };
+$('an-no').onclick = function () { if (Date.now() - AN_AT > 350) anClose(); }; // a double tap on Start can land here
+$('an-go').onclick = function () { $('an').hidden = true; startClass(); };
 document.addEventListener('keydown', function (e) {
   if ($('an').hidden) return;
   if (e.key === 'Escape') { anClose(); return; }
@@ -1073,7 +1075,7 @@ document.addEventListener('keydown', function (e) {
 });
 var STARTING = false; // one recording at a time, however often she taps
 function startClass() {
-  if (STARTING) return;
+  if (STARTING || CUR !== 'ready') return;
   STARTING = true; $('b-start').classList.add('busy');
   var c = ME.classes.filter(function (x) { return x.id === SEL; })[0];
   LS.set('class', SEL);
