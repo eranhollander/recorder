@@ -68,6 +68,10 @@ p{margin:0;font-size:16px;line-height:1.5;color:var(--mute)}
 .rf-box .rf-strong{font-weight:700;color:var(--red);font-size:16px}
 .rf-box .small{color:var(--mute);font-size:13px}
 .rf-box .btn{margin-top:4px}
+/* "Tell the class you're recording", before every recording (Eran, Dec 31) */
+.rf{overflow-y:auto}.rf-box{margin:auto}
+.an-ico{background:#E8EEFC;color:var(--teal)}
+.rf-box .an-say{background:#F2F4F8;border-radius:14px;padding:16px;font-size:19px;font-weight:600;line-height:1.45}
 .rf-box .btn.ghost{color:var(--ink);border-color:#D5D9DF}
 .btn.rec{min-height:72px;border-radius:36px;background:var(--red);font-weight:800;font-size:19px}
 .btn.rec:before{content:"";width:18px;height:18px;border-radius:50%;background:#fff}
@@ -353,7 +357,7 @@ html:has(body.dark){background:var(--dark)}
     <div class="check" id="battery" hidden></div>
   </div>
   <div class="err" id="ready-err" role="alert"></div>
-  <button class="btn rec grow" id="b-start">Start recording</button>
+  <button class="btn rec grow" id="b-start" data-nobusy>Start recording</button>
 </section>
 
 <!-- "Recording couldn't start" (Eran, Dec 12) -->
@@ -366,6 +370,18 @@ html:has(body.dark){background:var(--dark)}
     <div class="small" id="rf-tech"></div>
     <button class="btn" id="rf-try">Try again</button>
     <button class="btn ghost" id="rf-ok">OK</button>
+  </div>
+</div>
+
+<!-- Before every recording: tell the class (Eran, Dec 31). Same words as the phone app and Terms.gs. -->
+<div class="rf" id="an" hidden>
+  <div class="rf-box" role="dialog" aria-modal="true" aria-labelledby="an-title" aria-describedby="an-what">
+    <div class="rf-ico an-ico" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11v3a1 1 0 0 0 1 1h3l8 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M19 9.5a4 4 0 0 1 0 6"/></svg></div>
+    <h2 id="an-title" tabindex="-1" style="outline:none">Tell the class you're recording</h2>
+    <div id="an-what" style="display:grid;gap:12px"><p>Say it out loud before you start:</p>
+    <p class="an-say">“I'm recording myself teaching. Your voices may be picked up too.”</p></div>
+    <button class="btn rec" id="an-go" data-nobusy>I told them. Start recording</button>
+    <button class="btn ghost" id="an-no" data-nobusy>Not yet</button>
   </div>
 </div>
 
@@ -1038,9 +1054,29 @@ function pickMime() {
   return '';
 }
 $('b-start').onclick = function () {
+  if (STARTING || CUR !== 'ready') return; // Enter pressed again while the mic opens: never ask over a class that is starting
   $('ready-err').textContent = '';
   if (!SEL) { $('ready-err').textContent = 'Pick a class first.'; return; }
   if (!window.MediaRecorder) { $('ready-err').textContent = "This browser can't record. Please use Chrome."; return; }
+  $('an').hidden = false; AN_AT = Date.now(); $('an-title').focus();
+};
+/* Tell the class (Eran, Dec 31): asked before every new recording. Not after a pause or a call, and not on "Try again"
+   when recording couldn't start: she has already told them. */
+var AN_AT = 0;
+function anClose() { $('an').hidden = true; try { $('b-start').focus(); } catch (x) {} }
+$('an-no').onclick = function () { if (Date.now() - AN_AT > 350) anClose(); }; // a double tap on Start can land here
+$('an-go').onclick = function () { $('an').hidden = true; startClass(); };
+document.addEventListener('keydown', function (e) {
+  if ($('an').hidden) return;
+  if (e.key === 'Escape') { anClose(); return; }
+  if (e.key !== 'Tab') return; // stay inside the pop-up
+  var on = document.activeElement, go = $('an-go'), no = $('an-no');
+  if (e.shiftKey ? on !== no : on === no) { e.preventDefault(); (e.shiftKey ? no : go).focus(); }
+});
+var STARTING = false; // one recording at a time, however often she taps
+function startClass() {
+  if (STARTING || CUR !== 'ready') return;
+  STARTING = true; $('b-start').classList.add('busy');
   var c = ME.classes.filter(function (x) { return x.id === SEL; })[0];
   LS.set('class', SEL);
   LOCKED = null;   // after this class, the Ready screen lists every class again
@@ -1055,14 +1091,15 @@ $('b-start').onclick = function () {
       finished: false, finishSent: false, paused: false, lastSavedAt: 0, mime: pickMime(), photoN: 0, thumbs: []
     };
     return putSession(S).then(beginRecording);
-  }).catch(function (e) {
+  }).then(function () { STARTING = false; $('b-start').classList.remove('busy'); }, function (e) {
+    STARTING = false; $('b-start').classList.remove('busy');
     if (CUR === 'rec') return; // the recorder is already running: never stop it over a later hiccup
     // Nothing was recorded: forget this class so it never shows up as a recording, and let go of the mic.
     if (fresh && CUR !== 'rec') { if (S === fresh) S = null; fresh.deleted = true; fresh.finished = true; putSession(fresh).then(upload, function () {}); }
     closeMic();
     recFail(e);
   });
-};
+}
 function micLive() {
   return !!(stream && stream.getAudioTracks().some(function (t) { return t.readyState === 'live' && t.enabled; }));
 }
@@ -1086,7 +1123,7 @@ function recFail(e, why) {
   try { $('rf-ok').focus(); } catch (x) {}
 }
 $('rf-ok').onclick = function () { $('rf').hidden = true; };
-$('rf-try').onclick = function () { $('rf').hidden = true; $('b-start').click(); };
+$('rf-try').onclick = function () { $('rf').hidden = true; startClass(); };
 /* ===== Live class notes (Dec 11) =====
    A button on the Recording screen starts the class's live notes board; the panel shows who joined and how many notes,
    with Stop notes / Allow notes and Open teacher view (the teacher's view, in a new tab). Server: action 'board'. */
